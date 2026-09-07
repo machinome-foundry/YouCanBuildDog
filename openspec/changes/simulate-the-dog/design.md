@@ -98,95 +98,193 @@ each node's file holds exactly one candidate product and needs no
 See "Findings for the framework".
 
 **D3. Each leg is a parallelogram, measured, not assumed.** Every leg's
-two links carry pivot holes of r = 1.60 mm on axes parallel to X. For
-the front-left leg the short link's holes are at (y, z) = (-38.7, -15.3)
-and (-15.7, -48.1); the long link's at (-52.7, -29.3) and (-29.7, -62.1).
-Both links are the same vector **(Δy, Δz) = (+23.0, -32.75)**, length
-**40.06 mm**, and their chassis pivots are offset by exactly
-**(-14.0, -14.0)**, as are their lower-leg pivots. All four legs repeat
-those two numbers. The lower leg is therefore carried on a true
-parallelogram and **translates without rotating**: the foot pad keeps
-its orientation through the whole swing. The model moves a leg by
-rotating both links about their own chassis pivots by the driver angle
-and translating the lower-leg solids by `R(θ)·L - L`.
+two links carry pivot bores on axes parallel to X. For the front-left leg
+the short link's bores are at (y, z) = (-38.6569, -15.3431) and
+(-15.7138, -48.1092); the long link's at (-52.6534, -29.3354) and
+(-29.7104, -62.1014). Both links span **(22.9431, -32.7661)**, length
+**40.0000 mm**, and their chassis bores are offset by
+**(-13.9965, -13.9922)**, as are their knee bores. Within every one of
+the four legs the two links agree to 1e-4 mm. The lower leg is therefore
+carried on a true parallelogram and **translates without rotating**: the
+foot pad keeps its orientation through the whole swing. The model moves a
+leg by rotating both links about their own chassis pivots and translating
+the lower-leg solids by `R(theta) . span - span`.
+
+Each leg is modelled at **its own measured span**, not at a shared
+nominal, because the back-left leg is not the same part as its siblings
+(see Findings).
 
 **D4. The leg driver is the link angle, not the servo pulse.** The
-sketch commands microseconds (rest 1800 or 1200, lifted 1000 or 2000 —
-an 800 µs excursion) and never states its servo's degrees-per-µs, nor
+sketch commands microseconds (rest 1800 or 1200, lifted 1000 or 2000 --
+an 800 us excursion) and never states its servo's degrees-per-us, nor
 whether a horn linkage reduces it. Inventing a scale would put a made-up
 number in the machine's control surface. The driver is the physical link
-angle in degrees, zero at the export's own pose; the sketch's 800 µs
-lift is mapped onto it by one constant stated in `simulation/layout.py`
-and recorded as a finding once the geometric swing limit is measured.
+angle in degrees, zero at the export's own pose; `layout.us_to_swing`
+maps the sketch's full 800 us lift onto the full swing the parts admit,
+so the sketch's poses are reproduced in shape rather than to the degree.
 
 **D5. The plate joint carries both the slide and the turn.** The two
-chassis plates are coincident 90 × 135 mm rectangles stacked in Z, each
-cut to a shape that is the other's 180° rotation about a centre at
-**(x, y) = (-0.1, 7.6)**: the `slider2` plate ends in a convex arc of
-r = 30.11 mm about that centre, the `slider1` plate in one of
-r = 33.67 mm, and the `slider2` plate carries an r = 2.0 mm hole exactly
-on it. The tower above is bolted through two r = 2.0 mm holes on the
-same centreline at y = -15.1 and y = +30.4, whose midpoint is y = 7.65 —
-the joint centre. The arcs establish the turn axis beyond doubt. They do
-not by themselves prove a prismatic freedom, and no fastener is modelled,
-so the export alone cannot settle whether the joint also slides. The
-sketch is unambiguous that it does — `servo5` is the "slider", and
-`walk forward` is a slide with no rotation — so the joint is modelled as
-the sketch describes it, a planar 2-DOF joint at the measured centre,
-and `chassis-plate-joint` bounds the consequence by requiring the plates
-to stay overlapped and clear over the whole commanded range.
+chassis plates are stacked in Z -- the lower occupying z in [-5, 0], the
+upper z in [0, 5] -- and each is cut to a shape that is the other's 180
+degree rotation about a centre at **(-0.09321, 7.60298)**. The lower
+plate ends in a convex arc of r = 30.11082 about that centre and the
+upper in one of r = 33.67284; the two centres agree within 0.001 mm, and
+the tower above is bolted through two bores whose midpoint is the same
+point. The arcs establish the turn axis beyond doubt.
 
-**D6. `slider2` moves and `slider1` is held.** The joint is relative, so
-one half must be the frame. `slider1` carries the upper plate that the
-electronics tower bolts to, so holding it keeps the tower still and
-makes the viewer legible.
+They do not by themselves prove a prismatic freedom, and no fastener is
+modelled anywhere in the export. The sketch is unambiguous that the joint
+slides -- `servo5` is the "slider", and `walk forward` is a slide with no
+rotation -- and the upper plate's central channel is open-ended, which is
+what a slide needs. The joint is therefore modelled as the sketch
+describes it: a planar 2-DOF joint at the measured centre, turning first
+and then sliding along the axis the held plate keeps still.
+
+**D6. `slider1` is the frame; `slider2` moves, and the body is split
+between them by measurement.** The export puts the joint cap, the
+battery and the tower at the document root, parented to neither half, so
+which half carries what had to be measured:
+
+* Swept against the plates, a joint cap carried by the **moving** half
+  drives into the upper plate after 2 degrees of turn and 20 mm of slide;
+  carried by the **held** half it stays clear through 30 degrees and
+  30 mm. A joint built to turn on a 30 mm arc must do the latter, so the
+  cap belongs to the held half, and the tower bolted through it goes with
+  it.
+* The battery holder hangs 0.14 mm under the **lower** plate, and that
+  plate carries two r = 1.4 mm bores on the centreline at y = -40.7 and
+  y = +14.3, both inside the holder's footprint. The battery bolts to the
+  moving half.
+
+So the held half is the upper plate, its two brackets, the front-left and
+back-right legs, the joint cap and the tower; the moving half is the
+lower plate, its two brackets, the front-right and back-left legs, three
+export fragments, and the battery.
 
 **D7. Seated parts are an inventory, not an epsilon.** The export
-already interferes with itself: the back-left short link overlaps the
-lower chassis plate by 17.2 mm³, and the battery cell sits inside its
-holder. These are the upstream's own overlaps, not the model's.
-`simulation/seats.py` names each overlapping pair with its measured
-volume and the contract asserts the set found is exactly that set, so a
-new, changed or repaired overlap all fail. No volume epsilon is used
-anywhere.
+interferes with itself: the back-left leg's short link shares 17.28173
+mm³ with the bracket it hangs on, and its outer long link 9.30991 mm³.
+`simulation/seats.py` names both with their exact volumes and the
+contract asserts the set found is exactly that set at every state it
+sweeps, pinning the volumes at rest. A new, changed or repaired overlap
+all fail. No volume epsilon is used.
+
+A second inventory sits beside it. Six pairs that move against each other
+are drawn in exact face contact -- the two plates, the cap on the lower
+plate, and four links lying flat on their brackets -- so their exact
+booleans are degenerate, returning 0 at some states and slivers of 1e-16
+to 1e-13 mm³ at others. Those pairs are held below a floating-point floor
+of 1e-9 mm³, which is not a clearance and hides nothing at the scale of
+the parts involved.
+
+**D8. The slide range is a stated choice, not a measurement.** Nothing in
+the export bounds the slide: the upper plate's channel is open at one
+end, so parts stay clear through +/-40 mm and the cap still covers 460
+mm² of tongue at -30. The bound is the servo's stroke, which the sketch
+gives only in microseconds. `SLIDE_MAX = 16.0` is chosen to make a 32 mm
+stride against a 105 mm stance, and is recorded as a choice wherever it
+appears. The leg swing and the turn, by contrast, are measured limits.
 
 ## Findings
 
-Recorded as they are measured during implementation. Established so far:
+What the model found in the design. Every number is in
+`docs/measurements.md`.
 
-- **The export's "parts" are not printed pieces.** 20 products hold 51
-  solids; a link is two plates, a lower leg five bodies, the battery two.
-- **The lower chassis plate carries three stray slivers** of 0.1, 1.5 and
-  1.4 mm³ inside its `COMPOUND` product — export debris, not parts.
-- **The export interferes with itself** at `Uleg01 (3)` against the lower
-  chassis plate, 17.2 mm³, and at the battery cell inside its holder.
-- **The sketch's servo-to-leg comment map contradicts itself.** `setup()`
-  attaches `servo3` to "front right leg" and `servo4` to "back left",
-  while the offset block two dozen lines later calls `servo3` "back left"
-  and `servo4` "front right". The walk sequences' own comments disagree
-  with both. What is unambiguous, and what the model uses, is that
-  `servo1`/`servo2` are one diagonal pair and `servo3`/`servo4` the
-  other — which the CAD confirms, each chassis half carrying exactly one
-  diagonal pair.
+**The back-left leg is a stale copy.** It differs from the other three in
+four independent ways, all consistent with links made from an earlier
+revision:
+
+* its links span 39.9239 mm where the other three span 40.0000;
+* its knee bores are r = 1.40 where the others are r = 1.60, so an M3 pin
+  that passes through any other leg's knee will not enter this one;
+* its short link carries a duplicate bore 0.1048 mm off the real one,
+  and a 1.5 mm³ fragment on it;
+* and its two links sit **inside** the bracket they hang on, sharing
+  17.28 and 9.31 mm³ with it -- growing to 18.13 and 10.55 as the leg
+  swings.
+
+That last one is what limits the machine: three legs swing 60 degrees
+without fouling anything, and the back-left leg reaches the lower plate
+at 18, so one malformed leg sets the range for all four.
+
+**No fasteners are drawn anywhere.** Every joint is a bore with nothing
+in it. The links hang on the brackets, the lower legs on the links, and
+the plates on each other, through holes that hold nothing. The load path
+is entirely in M3 hardware the builder buys. This is why the machine's
+support cannot be proved: run on the exact kernel,
+`assertAssemblySupported` correctly reports that nothing above the feet
+has a support path to ground. The feet are grounded and the break is at
+the first pin joint above them.
+
+**Nothing has any running clearance.** Six pairs that must move against
+each other are drawn touching at exactly 0.000000 mm: the two chassis
+plates that slide on each other, the cap on the plate it retains, and
+four links on the brackets they pivot on. A printed machine needs a gap
+at each. The four legs are not even drawn alike in this respect -- two
+touch their brackets, one has a gap, and the back-left pair
+interpenetrates.
+
+**Two solids of the electronics tower are non-manifold** at every
+tessellation tried, from angular deflection 0.5 down to 0.05. Their mesh
+volume changes with precision (19761.6 mm³ at 0.5, 18672.2 at 0.05),
+which is what an open shell does. The exact kernel reads them; the
+faceted kernel refuses them, so any faceted spatial verdict involving the
+tower is unavailable.
+
+**An upstream "part" is not a printed piece.** 20 products hold 51
+solids. Worse for a mover, two of the four toe blocks are filed under a
+*chassis* product rather than under the leg they sit on -- modelling by
+product would have left them behind when their legs moved.
+
+**Four stray fragments** of 0.1, 1.4, 1.5 and 1.5 mm³ sit on pivot bosses
+inside the chassis and link products. They are export debris, carried
+here as parts rather than quietly dropped.
+
+**The sketch's servo-to-leg comment map contradicts itself.** `setup()`
+attaches `servo3` to "front right leg" and `servo4` to "back left", while
+the offset block two dozen lines later calls `servo3` "back left" and
+`servo4` "front right". The walk sequences' own comments disagree with
+both. What is unambiguous, and what the model uses, is that
+`servo1`/`servo2` are one diagonal pair and `servo3`/`servo4` the other
+-- which the CAD confirms, each chassis half carrying exactly one
+diagonal pair.
+
+**`dog02_large` cannot be articulated from its export.** Each whole leg
+is one product of eight solids, so its hip has no joint to open without
+cutting upstream geometry.
 
 ## Findings for the framework
 
-- **`StepNode` cannot select between same-named products.** `part` is a
-  name, and this document carries three products named `COMPOUND`. The
-  framework's own error lists them with distinct bounds, solid counts and
-  volumes, so they are distinguishable — there is simply no way to say
-  which one is wanted. Worked around by D2. To be recorded in the shop's
-  `docs/warts.md`.
+* **`StepNode` cannot select between same-named products.** `part` is a
+  name, and this document carries three products named `COMPOUND` -- the
+  two chassis halves and the electronics tower, 150 003 mm³ of the
+  machine's 359 786. The framework's own error lists them with distinct
+  bounds, solid counts and volumes, so they *are* distinguishable; there
+  is simply no way to say which is wanted. Worked around by D2.
+* **`assertNoDisconnectedSolids` splits each solid's STL** rather than
+  reading an exact node's solid count, and the split reaches trimesh's
+  hole filling on a non-manifold mesh, which needs `networkx` -- absent
+  from the workspace environment. `simulation/test_dog.py` counts
+  face-connected components itself instead, which needs no closed mesh
+  and covers all 51 solids.
+
+Both recorded in the shop's `docs/warts.md`.
 
 ## Risks
 
 - **The slide is inferred from the sketch, not proved by the export**
-  (D5). If the real joint is rotation-only, the `slide` driver models a
-  freedom the machine does not have. Mitigated by stating it as a
+  (D5, D8). If the real joint is rotation-only, the `slide` driver models
+  a freedom the machine does not have. Mitigated by stating it as a
   decision, and by contracts that bound the range rather than assert the
   mechanism.
-- **The µs-to-degrees mapping is a stated assumption** (D4), so the
-  sketch's poses are reproduced in shape rather than to the degree.
-- **Per-solid loading means many nodes**, so builds and exact runs are
+- **The microsecond-to-degree mapping is a stated assumption** (D4), so
+  the sketch's poses are reproduced in shape rather than to the degree.
+- **The `standing-stance` capability's support requirement is not met**,
+  and cannot be until the fasteners are modelled. The contract records
+  the boundary instead of asserting a pass. This is a conflict between
+  ratified behaviour and implementation evidence and belongs to the
+  pilot: either the hardware becomes a later slice, or the requirement
+  is amended.
+- **Per-solid loading means 51 nodes**, so builds and exact runs are
   slower than a per-product layer would be. Accepted: it is the unit the
   framework's contracts are defined on.

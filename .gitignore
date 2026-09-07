@@ -1,0 +1,8 @@
+_build/
+simulation/parts/
+snapshot*.png
+screenshot.png
+__pycache__/
+*.pyc
+.env
+_build.lock

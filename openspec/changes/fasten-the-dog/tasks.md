@@ -70,16 +70,29 @@ stand.
       that says why.
 - [x] 5.7 Retire the characterisation contract that stood in for the
       support proof.
-- [ ] 5.8 Mutation checks: move a screw along its axis, turn one onto
-      another axis, shorten one, drop a nut, and open an undersized bore.
-      Record which contract catches each.
+- [x] 5.8 Mutation checks, six, all caught:
+
+      | mutation | caught by |
+      | --- | --- |
+      | an ankle screw's seat moved 0.5 mm along its own axis | `test_the_table_is_what_the_cad_says` |
+      | a pin joint drawn one length shorter | `test_the_table_is_what_the_cad_says` |
+      | a flat head seated at the bore instead of the cone | `test_the_table_is_what_the_cad_says` |
+      | the nut left off every pin joint | `test_every_pin_joint_has_its_nut`, and the solid count in `test_at_rest_the_model_is_the_export` |
+      | the shank drawn 2.7 mm, hiding every undersized bore | `test_assembly_integrity` |
+      | `place()` ignoring the head offset | `test_every_screw_stands_on_its_own_site` |
+
+      The first three mutate the *table*, and only the contract that
+      re-reads the CAD can catch those -- which is why it exists. The
+      last mutates the placement code with the table intact, and the
+      placement contract catches it. Neither would have caught the
+      other.
 
 ## 6. Close
 
-- [ ] 6.1 `solid test simulation/dog.py --faceted` and `--exact`, both
-      green; `solid test simulation/parts.py`.
-- [ ] 6.2 `solid build`; read `viewer.json` for the new solids.
-- [ ] 6.3 README: the hardware section and the new findings.
-- [ ] 6.4 `docs/measurements.md`: the bore survey and the fastener table.
-- [ ] 6.5 Archive; sync the specs; fill in every `Purpose` the previous
+- [x] 6.1 `solid test simulation/dog.py --faceted` and `--exact`, both
+      30/30; `solid test simulation/parts.py` builds all 51.
+- [x] 6.2 `solid build`; read `viewer.json` for the new solids.
+- [x] 6.3 README: the hardware section and the new findings.
+- [x] 6.4 `docs/measurements.md`: the bore survey and the fastener table.
+- [x] 6.5 Archive; sync the specs; fill in every `Purpose` the previous
       archive left as TBD.

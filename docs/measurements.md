@@ -117,6 +117,99 @@ Zero-clearance face contacts: the two chassis plates; the joint cap on
 the lower plate; the front-left bracket against its short and inner long
 links; the back-right bracket against its short and outer long links.
 
+## The fasteners
+
+The export draws none. Every number below is read off its bores by
+`simulation/tools/fastener_sites.py` and turned into a screw by
+`simulation/tools/fastener_table.py`.
+
+### The bore survey
+
+Every cylindrical face of the 51 solids, by radius:
+
+| r (mm) | faces | what it is |
+| --- | --- | --- |
+| 0.90, 1.00 | 18 | small features, no fastener |
+| **1.40** | 29 | **2.8 mm pilot for a thread-forming M3** |
+| 1.50, 1.75 | 6 | small features |
+| **1.60** | 57 | **3.2 mm, M3 close clearance** |
+| **2.00** | 13 | **4.0 mm, M3 loose clearance** |
+| 2.50 | 8 | small features |
+| 3.00 | 41 | 6 mm holes, incl. 5 that join nothing |
+| 3.50 – 18.00 | 60 | lightening holes, cable passes, servo cutouts |
+| 30.1108, 33.6728 | 2 | the two joint arcs |
+
+Grouped by axis line and cut into runs, those give **31 sites joining two
+or more parts** and 8 lone bores that hold nothing. One of the 31 is the
+joint's own axis, which takes no screw.
+
+### The countersinks
+
+Ten sites carry a 90° cone at the mouth of their 4.0 mm hole. Each runs
+from Ø4.0 at the bore to Ø8.0 at the surface — 2 mm deep — except the
+battery holder's, which reaches Ø8.59.
+
+That 2 mm matters twice: it says the screw is a flat head, and it puts
+the face the head bears on 2 mm further out than the bore does.
+
+### The thirty screws
+
+| site | kind | grip | screw |
+| --- | --- | --- | --- |
+| four chassis short pivots | pin | 9.91 – 10.09 | M3×16 + nut |
+| four chassis long pivots | pin | 16.00 | M3×20 + nut |
+| four knee-short pins | pin | 16.00 | M3×20 + nut |
+| four knee-long pins | pin | 21.41 – 21.59 | M3×25 + nut |
+| four ankle pins | pin | 24.00 – 25.00 | M3×30 + nut |
+| tower to joint cap ×2 | countersunk | 8.00 | M3×8, 3.94 engaged |
+| tower head to spine ×2 | countersunk | 14.00 | M3×12, 8.94 engaged |
+| side panels to spine ×4 | countersunk | 11.26 | M3×12, 9.68 engaged |
+| battery holder to plate ×2 | countersunk | 10.83 | M3×10, 3.11 engaged |
+
+Head and nut each stand 0.05 mm off the face they bear on. A flat head
+sits 0.89 mm below the mouth of its cone (1.18 for the battery's), which
+is the deepest it goes while still standing clear of the cone's wall.
+
+The head is drawn at 88° rather than 90 — inside ISO 10642's tolerance —
+because two coaxial cones of the same half-angle are the conical twin of
+two coincident faces, and the kernel answers a boolean between them the
+same way it answers one between coplanar faces.
+
+### What the screws bit
+
+Ten pairs where a screw stands inside a part it passes through, at rest:
+
+| pair | exact | faceted |
+| --- | --- | --- |
+| back_left short_link >< knee_short screw | 4.55531 | 4.85042 |
+| back_left long_link_inner >< knee_long screw | 4.55531 | 4.85044 |
+| back_left long_link_outer >< knee_long screw | 4.55531 | 4.85044 |
+| back_right short_link >< knee_short screw | 0.01510 | 0.06529 |
+| back_right long_link_outer >< knee_long screw | 0.01519 | 0.06542 |
+| back_right long_link_inner >< knee_long screw | 0.92605 | 1.02273 |
+| front_right_pivot_sliver >< short_pivot screw | 1.46692 | 1.44558 |
+| front_right_lower_pivot_sliver >< long_pivot screw | 1.44670 | 1.42567 |
+| back_left_pivot_sliver >< long_pivot screw | 0.11916 | 0.11742 |
+| back_left short_link_sliver >< short_pivot screw | 1.46692 | 1.44558 |
+
+The first three are the back-left leg's 2.8 mm knee bores; the next three
+are the back-right leg's 0.105 mm misregistration and its duplicate bore;
+the last four are the export's own pivot fragments.
+
+The two kernels disagree by at most 6.5% and never by more than
+0.051 mm³ — a sliver between two cylinders a tenth of a millimetre apart
+is an arc to one and a chord to the other.
+
+### The two loose shelves
+
+| shelf | bounds (x) | nearest solid | distance |
+| --- | --- | --- | --- |
+| shelf_left | -48.00 .. -26.04 | joint cap | 3.02106 mm |
+| shelf_right | 11.04 .. 33.00 | tower right panel | 2.87580 mm |
+
+Neither carries a bore of any radius. The left panel it should belong to
+spans x = -13.35 .. -5.16, so the left shelf sits 12.7 mm outboard of it.
+
 ## Export defects
 
 | | |
@@ -126,3 +219,6 @@ links; the back-right bracket against its short and outer long links.
 | toe blocks filed under a chassis product | 2 (front-right and back-right) |
 | non-manifold solids | 2 (the tower's left and right panels) |
 | fasteners drawn | none |
+| bodies attached to nothing | 2 (the tower's two shelves) |
+| bores too small for the screw their site asks for | 6 |
+| holes fitting nothing in the M3 family | 5 (Ø6.0) |

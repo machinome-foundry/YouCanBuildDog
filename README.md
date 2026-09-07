@@ -23,6 +23,11 @@ solid develop                        # drive it in a browser
 solid snapshot -o dog.png --autocenter --viewall
 ```
 
+`hardware.py` and `fasteners.py` cannot be loaded on their own either:
+a screw declares no default length, because the site it goes on supplies
+it. Name a class and a length to build one —
+`solid test simulation/hardware.py:CapScrew --set length=20`.
+
 `leg.py` and `chassis.py` carry no companion of their own: a leg's swing
 port is bound by the chassis half above it and a half's by the machine,
 so neither is buildable alone and both are tested through
@@ -61,12 +66,45 @@ Ground up, if you want to read it in order:
 2. `simulation/parts.py` — 51 nodes, one per printed piece, named for
    what each is on the machine.
 3. `simulation/layout.py` — every number measured off the CAD.
-4. `simulation/leg.py` — the parallelogram leg.
-5. `simulation/chassis.py` — the two halves and what each carries.
-6. `simulation/dog.py` — the machine, its drivers and its instructions.
+4. `simulation/tools/fastener_sites.py` — the bores, read back as the
+   joints they are.
+5. `simulation/hardware.py` — the M3 screws and nuts, drawn from
+   catalogue dimensions.
+6. `simulation/fasteners.py` — where all thirty of them go.
+7. `simulation/leg.py` — the parallelogram leg.
+8. `simulation/chassis.py` — the two halves and what each carries.
+9. `simulation/dog.py` — the machine, its drivers and its instructions.
 
 `docs/measurements.md` holds the readings; the design record is
-`openspec/changes/simulate-the-dog/`.
+`openspec/changes/archive/`.
+
+### The hardware
+
+The design draws no fasteners. It does draw the holes, and the holes say
+what goes in them: where two parts meet, the export drills 3.2 mm, 4.0 mm
+and 2.8 mm and nothing else — M3 close clearance, M3 loose clearance, and
+the pilot a thread-forming M3 is driven into. Around every 4.0 mm hole
+there is a 90° cone, which is a flat head asking to be let in.
+
+So the model reads them back and fits **thirty M3 screws**, all of them
+derived from the CAD rather than typed in:
+
+| where | how many | what |
+| --- | --- | --- |
+| leg chassis pivots, knees and ankles | 20 | cap screw and hex nut, M3×16 to M3×30 |
+| tower to joint cap | 2 | countersunk, M3×8 into a 2.8 mm pilot |
+| tower head and both side panels to the spine | 6 | countersunk, M3×12 |
+| battery holder to the lower plate | 2 | countersunk, M3×10 |
+
+Nothing is drawn at a length nobody sells, and no screw sits flush: each
+head and nut stands 0.05 mm off the face it bears on, because two
+coincident faces cannot be asked whether they touch and the machine's
+load path hangs on the answer.
+
+With the hardware in, the machine holds itself up — `solid test` proves
+that the moving half, its two legs included, reaches the ground and
+balances under gravity on frictionless contacts alone. It could not be
+asked before: the links hung on nothing.
 
 ### What the model found in the design
 
@@ -81,11 +119,30 @@ here — the layer models the CAD as it is:
   both its links sit *inside* the bracket they hang on, sharing 17.3 and
   9.3 mm³ with it. That interference is what limits the machine: the
   other three legs swing 60° freely, this one fouls the chassis at 18°.
-- **No fasteners are drawn anywhere.** Every joint is a bore with nothing
-  in it, so the CAD has no load path at all: run under gravity, nothing
-  above the feet is supported by anything. The hardware is real and the
-  builder buys it, but the model cannot prove the machine stands until
-  it is drawn.
+- **No fasteners are drawn anywhere,** and fitting them found four more
+  things:
+  - **the back-left leg cannot take its own pins.** Both its knees are
+    bored 2.8 mm where the 3.2 mm pin they need would go, so all three of
+    its knee screws stand 4.56 mm³ inside their own links. Four bores
+    must be reamed before this leg goes together;
+  - **the back-right leg's links are shaved by a true pin.** They sit
+    0.105 mm off their own lower leg, so a pin centred on the lower leg
+    cuts 0.015 mm³ from each, and 0.926 mm³ from the inner link, whose
+    duplicate bore catches it along its whole length;
+  - **two tower shelves are attached to nothing.** Neither carries a bore
+    of any size, and the nearest solid to either is 2.88 mm away — the
+    left one sits 12.7 mm outboard of the panel it belongs to. They are
+    the only two of the machine's 101 solids that the fasteners cannot
+    reach;
+  - **four 6 mm holes fit nothing.** The tower panels share four of them
+    at their corners and the head carries a fifth; no M3 fits one and the
+    export puts nothing in them. They read as spacers left to the builder.
+- **One hole must stay empty.** The joint cap and the lower plate share a
+  4 mm axis on the joint centre — the only site in the export whose two
+  parts belong to *different* chassis halves. A screw there would lock
+  the joint the machine walks on, so none is fitted; the hole reads as
+  where the turn axis stands, and what stands in it the export does not
+  draw.
 - **Nothing has running clearance.** The two chassis plates that slide on
   each other, the cap that retains them, and four links on their pivots
   are all drawn touching at exactly 0.000000 mm. A printed machine needs

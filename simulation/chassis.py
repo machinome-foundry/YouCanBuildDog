@@ -28,6 +28,7 @@ It bolts to the moving half.
 
 from solid_node.node import AssemblyNode, RotationalPort
 
+from .fasteners import HELD, MOVING, TOWER, fastening, place
 from .leg import BackLeftLeg, BackRightLeg, FrontLeftLeg, FrontRightLeg
 from .parts import (BackLeftBracket, BackLeftPivotSliver, BackRightBracket,
                     BatteryCell, BatteryHolder, FrontLeftBracket,
@@ -51,6 +52,11 @@ class Tower(AssemblyNode):
     head = TowerHead()
     shelf_left = TowerShelfLeft()
     shelf_right = TowerShelfRight()
+
+    fasteners = [fastening(name) for name in TOWER]
+
+    def render(self):
+        place(self.fasteners)
 
 
 class Battery(AssemblyNode):
@@ -78,8 +84,13 @@ class HeldHalf(AssemblyNode):
     joint_cap = JointCap()
     tower = Tower()
 
+    fasteners = [fastening(name) for name in HELD]
+
     front_left_swing = RotationalPort(unit='deg')
     back_right_swing = RotationalPort(unit='deg')
+
+    def render(self):
+        place(self.fasteners)
 
     def simulate(self):
         self.front_left.swing = self.front_left_swing
@@ -105,8 +116,13 @@ class MovingHalf(AssemblyNode):
 
     battery = Battery()
 
+    fasteners = [fastening(name) for name in MOVING]
+
     front_right_swing = RotationalPort(unit='deg')
     back_left_swing = RotationalPort(unit='deg')
+
+    def render(self):
+        place(self.fasteners)
 
     def simulate(self):
         self.front_right.swing = self.front_right_swing

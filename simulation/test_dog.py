@@ -11,16 +11,20 @@ import itertools
 import numpy as np
 import trimesh
 
+from solid_node.node import StepNode
 from solid_node.simulation import ScenarioTest
 from solid_node.test import TestCase, testing_steps
 
 from .dog import LIFT, SLIDE_AFT, SLIDE_FORE, TURN, Dog
+from .fasteners import SITES, fastener_of
+from .hardware import FlatScrew
 from .layout import (FLOOR_Z, JOINT_CENTRE_X, JOINT_CENTRE_Y, HELD_LEGS,
-                     LEG_SWING_MAX, MOVING_LEGS, PAD_CENTRES, SKETCH_STEP_TIME,
-                     SLIDE_MAX, TURN_MAX)
+                     LEG_SWING_MAX, MOVING_LEGS, PAD_CENTRES, SEAT_CLEARANCE,
+                     SKETCH_STEP_TIME, SLIDE_MAX, TURN_MAX)
 from .leg_contracts import LegContracts
-from .seats import (CONTACT_NOISE_CEILING, CONTACT_PAIRS,
-                    SEATED_PAIRS, VOLUME_TOLERANCE)
+from .seats import (CONTACT_NOISE_CEILING, CONTACT_PAIRS, PIN_BITES,
+                    SEATED_PAIRS, VOLUME_TOLERANCE, bite_tolerance)
+from .tools.fastener_table import table as derived_table
 
 REST = dict(front_left=0.0, front_right=0.0, back_left=0.0,
             back_right=0.0, slide=0.0, turn=0.0)
@@ -48,6 +52,25 @@ def leaves(node, path=''):
 
 
 LEG_NAMES = ('front_left', 'front_right', 'back_left', 'back_right')
+
+
+def overlaps():
+    """Every pair the machine is allowed to overlap, and how far each
+    measurement may drift: the export's own two, and the ten places a
+    screw stands in a hole that is wrong for it."""
+    allowed = {pair: (volume, VOLUME_TOLERANCE)
+               for pair, volume in SEATED_PAIRS.items()}
+    allowed.update({pair: (volume, bite_tolerance(volume))
+                    for pair, volume in PIN_BITES.items()})
+    return allowed
+
+
+def _box_gap(first, second):
+    """How far apart two solids' bounding boxes are, negative when they
+    overlap.  A cheap filter before a real distance."""
+    return float(np.max(np.maximum(
+        first.mesh.bounds[0] - second.mesh.bounds[1],
+        second.mesh.bounds[0] - first.mesh.bounds[1])))
 
 
 def rigid_group(path):
@@ -84,27 +107,40 @@ class StanceTest(TestCase):
         return getattr(getattr(self.node, half), attribute).foot_pad
 
     def test_at_rest_the_model_is_the_export(self):
-        """With every driver at zero, no part has moved at all.
+        """With every driver at zero, no printed part has moved at all.
 
         The derived part files are already in the export's assembled
         frame, so a part's built artifact *is* its rest pose.  This
-        compares every solid's placed mesh against its own artifact and
-        requires them to coincide -- which is the layer's central claim:
-        at rest this model is the export, part for part, and every
-        millimetre of motion comes from a driver.
+        compares every printed solid's placed mesh against its own
+        artifact and requires them to coincide -- which is the layer's
+        central claim: at rest this model is the export, part for part,
+        and every millimetre of motion comes from a driver.
 
         It is the contract that catches a rest-pose displacement, which
         every differential measurement in this suite is blind to: a
         constant offset applied to all four legs cancels out of a stance,
         a chord and a rise alike.
+
+        The fasteners are excluded because they have no export placement
+        to be compared with: they are drawn in Python and placed on the
+        sites the bores describe.  ``FastenerTest`` holds them to those
+        sites instead, which is the same claim made the only way it can
+        be made about a part the design does not draw.
         """
         self.node.set_state(**REST)
         moved = {}
         for path, node in leaves(self.node):
+            if not isinstance(node, StepNode):
+                continue
             resting = trimesh.load(node.stl_file, process=False)
             drift = float(np.max(np.abs(node.mesh.bounds - resting.bounds)))
             if drift > 0.001:
                 moved[path] = round(drift, 4)
+        self.assertEqual(
+            len(list(leaves(self.node))) - len(SITES) - sum(
+                1 for site in SITES.values() if not site.flat), 51,
+            'the export has 51 printed solids and every one of them '
+            'should be checked here')
         self.assertFalse(
             moved, f'these parts are not at their export placement with '
                    f'every driver at zero: {moved}')
@@ -163,58 +199,236 @@ class StanceTest(TestCase):
                 (first[1] - JOINT_CENTRE_Y) * (second[1] - JOINT_CENTRE_Y), 0,
                 f'{half} carries two legs on the same end, not a diagonal')
 
-    def test_the_machine_cannot_be_proved_to_stand(self):
-        """**The machine's support is NOT proved, and this records why.**
 
-        ``assertAssemblySupported`` is the contract the `standing-stance`
-        capability asks for, and it cannot pass, for a reason that is
-        about the design rather than about this layer: **the export draws
-        no fasteners.**  Every joint in the machine is a bore with no pin
-        in it -- the links hang on the brackets, the lower legs hang on
-        the links, and the plates hang on each other through holes that
-        hold nothing.  The load path is in M3 hardware the builder buys,
-        and none of it is in the CAD.  So the solver is right: as drawn,
-        nothing above the feet is supported by anything.
+class FastenerTest(TestCase):
+    """The thirty screws: that the table is the CAD, that each screw is
+    where its table entry puts it, and that the machine now hangs
+    together on them.
+    """
 
-        This test therefore records the boundary rather than asserting a
-        pass it cannot honestly get: the feet *are* grounded, and the
-        break is exactly at the first pin joint above them.  Modelling
-        the hardware is a later slice, and until then the machine's
-        support is an open question, not a satisfied requirement.
+    node = Dog
 
-        On the faceted kernel the solver does not get that far -- it
-        refuses the export's two non-manifold tower panels first -- so
-        both refusals are accepted here, and each is checked for the
-        reason it gives.
-        """
+    def setUp(self):
         self.node.set_state(**REST)
+
+    def assembly_of(self, name):
+        """The assembly that carries the fastener at site ``name``."""
+        owner = SITES[name].owner
+        if owner in LEG_NAMES:
+            half = 'held' if owner in HELD_LEGS else 'moving'
+            return getattr(getattr(self.node, half), owner)
+        if owner == 'tower':
+            return self.node.held.tower
+        return getattr(self.node, owner)
+
+    def screw_of(self, name):
+        """The ``CapScrew`` or ``FlatScrew`` at site ``name``."""
+        found = fastener_of(self.assembly_of(name), name)
+        return found if isinstance(found, FlatScrew) else found.screw
+
+    def test_the_table_is_what_the_cad_says(self):
+        """``fasteners.SITES`` is re-read off the export and must match.
+
+        Every number in that table came out of ``dog02_9g.stp``: the axis
+        of a bore, the run of material along it, the cone sunk around its
+        mouth.  This reads them again and compares, so the table cannot
+        quietly stop describing the design -- if the CAD is ever replaced
+        the table fails rather than placing thirty screws in mid-air.
+        """
+        derived = derived_table(self.screw_of('tower_fore').head_height)
+        self.assertEqual(sorted(derived), sorted(SITES),
+                         'the export no longer asks for these fasteners')
+        wrong = {}
+        for name, entry in derived.items():
+            stated = SITES[name]
+            for field, value in entry.items():
+                said = getattr(stated, field)
+                same = (all(abs(a - b) < 1e-4 for a, b in zip(value, said))
+                        if isinstance(value, tuple)
+                        else (abs(value - said) < 1e-4
+                              if isinstance(value, float) else value == said))
+                if not same:
+                    wrong[f'{name}.{field}'] = (said, value)
+        self.assertFalse(wrong, f'the table no longer matches the CAD: {wrong}')
+
+    def test_every_screw_stands_on_its_own_site(self):
+        """Each screw is on its bore's axis, pointing the way it goes in,
+        with its head where the table says it bears.
+
+        This is the fasteners' half of ``test_at_rest_the_model_is_the_
+        export``: a screw has no export placement to be compared against,
+        so it is compared against the site it was placed on.  A screw
+        moved along its axis, turned onto another axis, or slid off the
+        bore fails here.
+        """
+        astray = {}
+        for name, site in SITES.items():
+            mesh = self.screw_of(name).mesh
+            low, high = mesh.bounds
+            axis = max(range(3), key=lambda i: abs(site.insert[i]))
+            for other in range(3):
+                if other == axis:
+                    continue
+                centre = (low[other] + high[other]) / 2
+                if abs(centre - site.point[other]) > 0.01:
+                    astray[f'{name}.axis'] = round(
+                        centre - site.point[other], 4)
+            step = site.insert[axis]
+            outer = low[axis] if step > 0 else high[axis]
+            head_height = self.screw_of(name).head_height
+            # The outermost point of a pin joint's screw is the top of
+            # its head, standing SEAT_CLEARANCE plus its own height off
+            # the face; a flat head's is its rim, sunk its own offset
+            # below the mouth of the cone.
+            expected = site.point[axis] + step * (
+                site.offset if site.flat else -(SEAT_CLEARANCE + head_height))
+            if abs(outer - expected) > 0.01:
+                astray[f'{name}.head'] = round(outer - expected, 4)
+            reach = abs(high[axis] - low[axis])
+            wanted = site.length + (0.0 if site.flat else head_height)
+            if abs(reach - wanted) > 0.01:
+                astray[f'{name}.length'] = (round(reach, 4), wanted)
+        self.assertFalse(astray, f'these screws are not on their sites: '
+                                 f'{astray}')
+
+    def test_every_pin_joint_has_its_nut(self):
+        """Twenty screws take a nut, ten thread into the plastic, and the
+        export says which is which: a countersink means a flat head
+        driven into a 2.8 mm pilot, a plain 3.2 mm hole means a pin and a
+        nut on the far side."""
+        for name, site in SITES.items():
+            joint = fastener_of(self.assembly_of(name), name)
+            if site.flat:
+                self.assertIsInstance(
+                    joint, FlatScrew,
+                    f'{name} is countersunk and should be a flat screw')
+                self.assertIsNotNone(
+                    site.threaded_into,
+                    f'{name} is countersunk but threads into nothing')
+            else:
+                self.assertEqual(
+                    [child.name for child in joint.children], ['screw', 'nut'],
+                    f'{name} is a pin joint and should be a screw and a nut')
+                nut = joint.nut.mesh
+                axis = max(range(3), key=lambda i: abs(site.insert[i]))
+                step = site.insert[axis]
+                # The nut extends away from its seat along the
+                # insertion, so its seat is the bound the screw came
+                # from.
+                seat = (nut.bounds[1][axis] if step < 0
+                        else nut.bounds[0][axis])
+                far = site.point[axis] + step * (site.grip + SEAT_CLEARANCE)
+                self.assertAlmostEqual(
+                    seat, far, delta=0.01,
+                    msg=f"{name}'s nut does not bear on the far face")
+
+    def battery_holds(self):
+        """The two holds ``assertAssemblySupported`` is told about.
+
+        The battery holder hangs *under* the lower plate on two screws
+        driven upward into it, and neither half of that hold is
+        something frictionless statics can find:
+
+        * the screw is held in the plate by a thread the model does not
+          draw -- dropping it along gravity slides it straight back down
+          its own vertical hole, touching nothing;
+        * the holder is held by the screw head bearing up inside its
+          countersink, which is a real contact the exact kernel will not
+          compute.  Dropped a millimetre the holder demonstrably encloses
+          points inside the head -- a solid classifier says so, and so
+          does a plain cone put in the screw's place -- but the boolean
+          of those two particular solids comes back empty.  Recorded in
+          the shop's docs/warts.md.
+
+        Both are declared rather than proved, which is what ``supports``
+        is for and keeps the exemption where a reader will see it.
+        """
+        holds = []
+        for name in ('battery_fore', 'battery_aft'):
+            screw = self.screw_of(name)
+            holds.append((screw, self.node.moving.plate))
+            holds.append((self.node.moving.battery.holder, screw))
+        return holds
+
+    def test_the_moving_half_stands_on_its_fasteners(self):
+        """**The support proof.**
+
+        Every solid of the moving half -- its plate, its two brackets,
+        the export's three pivot fragments, both of its legs on their
+        pins, the battery under it and its own six screws -- reaches the
+        ground through the fasteners, and some distribution of push-only
+        normal forces over the contacts found balances every one of their
+        weights and torques at once.
+
+        That is the whole of what the `standing-stance` capability asks
+        for, proved on the half of the machine that carries a complete
+        diagonal pair of legs.  Before the fasteners existed it could not
+        be asked at all: the links hung on nothing.
+        """
+        self.assertAssemblySupported(self.node.moving, max_drop=1.0,
+                                     supports=self.battery_holds())
+
+    def test_the_machine_hangs_together_but_for_two_loose_shelves(self):
+        """The whole machine, and the two bodies that are not attached.
+
+        Asked of the whole dog the same proof reaches ninety-nine of its
+        hundred and one solids and stops at two: the tower's left and
+        right shelves.  They are not a modelling gap -- they are drawn
+        clear of everything, 3.02 mm from the joint cap and 2.88 mm from
+        the nearest panel, with no bore, no fastener and no contact.  See
+        ``test_two_shelves_are_attached_to_nothing``.
+
+        So this contract states exactly that: the fasteners hold the
+        machine together, and the only things they do not hold are the
+        two the design never attached.  It fails if a third solid comes
+        loose, and it fails if the shelves are ever fixed -- which is
+        how it will notice.
+        """
         try:
-            self.assertAssemblySupported(self.node, max_drop=1.0)
-        except AssertionError as verdict:
-            unsupported = str(verdict)
-            self.assertIn('no support path reaches a grounded solid',
-                          unsupported,
-                          'the support solver now fails for a different '
-                          'reason than the missing fasteners')
-            named = unsupported.split(' should be supported')[0]
-            self.assertNotIn(
-                'foot_pad', named,
-                'the foot pads should still be the grounded solids')
-            self.assertNotIn(
-                'cheek', named,
-                'the lower-leg cheeks should still reach the ground')
-            self.assertIn(
-                'short_link', named,
-                'the break should be at the first pin joint above the feet')
+            self.assertAssemblySupported(self.node, max_drop=1.0,
+                                         supports=self.battery_holds())
         except ValueError as refusal:
+            # On the faceted kernel the solver never gets as far as the
+            # shelves: it reaches the export's two non-manifold tower
+            # panels first and refuses to build a mesh for them.  The
+            # exact run is where this contract has something to say.
             self.assertIn(
                 'NotManifold', str(refusal),
                 'the support solver now refuses for a different reason '
                 'than the export\'s non-manifold tower panels')
+        except AssertionError as verdict:
+            named = str(verdict).split(' should be supported')[0]
+            self.assertEqual(
+                sorted(part.strip() for part in named.split(',')),
+                ['shelf_left', 'shelf_right'],
+                'something other than the two loose shelves is unsupported')
         else:
-            self.fail('the assembly is now supported: has the export '
-                      'gained its fasteners? Replace this with the real '
-                      'support contract.')
+            self.fail('the shelves are attached now: replace this with '
+                      'assertAssemblySupported on the whole machine')
+
+    def test_two_shelves_are_attached_to_nothing(self):
+        """The tower's two shelves touch nothing at all.
+
+        Measured against every other solid in the machine, the nearest
+        thing to either is 2.88 mm away.  The left one sits 12.7 mm
+        outboard of the panel it belongs to and the right one 2.88 mm
+        off its own; neither carries a bore of any size.  They are the
+        one part of this export that cannot be assembled, and this
+        records the clearance so that a fix shows up as a failure.
+        """
+        parts = dict(leaves(self.node))
+        for shelf in ('held.tower.shelf_left', 'held.tower.shelf_right'):
+            neighbours = [path for path, node in parts.items()
+                          if path != shelf
+                          and _box_gap(parts[shelf], node) < 5.0]
+            self.assertTrue(neighbours,
+                            f'{shelf} has no neighbour within 5 mm to check')
+            for path in neighbours:
+                # Both directions: the closest approach of two boxes is
+                # at a vertex of one of them, and which one is not known
+                # in advance.
+                self.assertFar(parts[shelf], parts[path], 2.0)
+                self.assertFar(parts[path], parts[shelf], 2.0)
 
 
 class JointTest(TestCase):
@@ -345,14 +559,15 @@ class IntegrityTest(TestCase):
         """The set of overlapping pairs is exactly the inventory.
 
         ``assertNoSolidInterference`` cannot be used as it stands: the
-        export ships two overlaps of its own, both the back-left leg's
-        links inside their own bracket.  So the net is stated as an
-        inventory instead -- a new overlap fails, a changed one fails,
-        and a repaired one fails too, which is how this notices if the
-        export is ever fixed.
+        machine ships twelve overlaps, two the export draws itself and
+        ten where a screw stands in a hole too small or too far off for
+        it.  So the net is stated as an inventory instead -- a new
+        overlap fails, a changed one fails, and a repaired one fails
+        too, which is how this notices if the export is ever fixed.
 
-        No epsilon is used: every pair is decided exactly, both members
-        being ``StepNode``s.
+        No epsilon is used: every pair is decided by the run's own
+        kernel, and each inventory entry carries the drift its own
+        measurement allows.  See ``simulation.seats``.
         """
         for legs, amount, angle in (
                 ((0.0, 0.0, 0.0, 0.0), 0.0, 0.0),
@@ -382,16 +597,16 @@ class IntegrityTest(TestCase):
         with the driver.  What must hold at every state is the *set*.
         """
         parts = list(leaves(self.node))
-        expected = dict(SEATED_PAIRS)
+        expected = overlaps()
         for (path_a, node_a), (path_b, node_b) in itertools.combinations(parts, 2):
             key = (path_a, path_b)
             if key in expected:
-                volume = expected.pop(key)
+                volume, tolerance = expected.pop(key)
                 if volumes:
                     self.assertIntersectVolumeAbove(
-                        node_a, node_b, volume - VOLUME_TOLERANCE)
+                        node_a, node_b, volume - tolerance)
                     self.assertIntersectVolumeBelow(
-                        node_a, node_b, volume + VOLUME_TOLERANCE)
+                        node_a, node_b, volume + tolerance)
                 else:
                     self.assertIntersectVolumeAbove(node_a, node_b, 0.0)
                 continue
@@ -455,7 +670,7 @@ class GaitScenarioTest(ScenarioTest):
     def check_clear(self):
         """No pair overlaps that the inventory does not name."""
         parts = list(leaves(self.node))
-        named = set(SEATED_PAIRS)
+        named = set(overlaps())
         for (path_a, node_a), (path_b, node_b) in itertools.combinations(parts, 2):
             if (path_a, path_b) in named:
                 continue

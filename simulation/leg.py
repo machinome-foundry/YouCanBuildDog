@@ -13,6 +13,7 @@ the foot.  Zero is the export's own pose.
 from solid_node.math import cos, sin
 from solid_node.node import AssemblyNode, RotationalPort
 
+from .fasteners import LEG_SITES, fastening, place
 from .layout import (BACK_LONG_PIVOT, BACK_SHORT_PIVOT, FRONT_LONG_PIVOT,
                      FRONT_SHORT_PIVOT, LINK_SPANS)
 from .parts import (BackLeftCheekInner, BackLeftCheekOuter, BackLeftFootPad,
@@ -55,6 +56,12 @@ class Leg(AssemblyNode):
     Subclasses declare the parts and the two pivots.  ``LINKS`` names the
     children that rotate, paired with the pivot they rotate about;
     ``CARRIED`` names the children that ride on the parallelogram.
+
+    A leg carries the three screws below its chassis pivots -- the two
+    knees and the ankle.  All three stand on axes the parallelogram
+    translates, so they ride with the lower leg.  The two chassis pivots
+    are the chassis half's: the leg turns about them and they never
+    move.
     """
 
     swing = RotationalPort(unit='deg')
@@ -66,6 +73,9 @@ class Leg(AssemblyNode):
     #: The key into ``LINK_SPANS`` for this leg's own measured span.
     SPAN_KEY = None
 
+    def render(self):
+        place(self.fasteners)
+
     def simulate(self):
         angle = self.swing.value
         for name, (pivot_y, pivot_z) in self.LINKS:
@@ -76,6 +86,8 @@ class Leg(AssemblyNode):
         offset_y, offset_z = swung_offset(angle, LINK_SPANS[self.SPAN_KEY])
         for name in self.CARRIED:
             getattr(self, name).translate([0, offset_y, offset_z])
+        for fastening_node in self.fasteners:
+            fastening_node.translate([0, offset_y, offset_z])
 
 
 class _FrontLeg(Leg):
@@ -110,6 +122,9 @@ class FrontLeftLeg(_FrontLeg):
     CARRIED = ('cheek_outer', 'cheek_inner', 'toe_block', 'shin', 'foot_pad')
     SPAN_KEY = 'front_left'
 
+    fasteners = [fastening(name)
+                 for name in LEG_SITES['front_left']]
+
 
 class FrontRightLeg(_FrontLeg):
     """The front-right leg, carried by the moving (lower) chassis half."""
@@ -128,6 +143,9 @@ class FrontRightLeg(_FrontLeg):
              ('long_link_outer', FRONT_LONG_PIVOT))
     CARRIED = ('cheek_outer', 'cheek_inner', 'toe_block', 'shin', 'foot_pad')
     SPAN_KEY = 'front_right'
+
+    fasteners = [fastening(name)
+                 for name in LEG_SITES['front_right']]
 
 
 class BackLeftLeg(_BackLeg):
@@ -154,6 +172,9 @@ class BackLeftLeg(_BackLeg):
     CARRIED = ('cheek_outer', 'cheek_inner', 'toe_block', 'shin', 'foot_pad')
     SPAN_KEY = 'back_left'
 
+    fasteners = [fastening(name)
+                 for name in LEG_SITES['back_left']]
+
 
 class BackRightLeg(_BackLeg):
     """The back-right leg, carried by the held (upper) chassis half."""
@@ -172,3 +193,6 @@ class BackRightLeg(_BackLeg):
              ('long_link_outer', BACK_LONG_PIVOT))
     CARRIED = ('cheek_outer', 'cheek_inner', 'toe_block', 'shin', 'foot_pad')
     SPAN_KEY = 'back_right'
+
+    fasteners = [fastening(name)
+                 for name in LEG_SITES['back_right']]

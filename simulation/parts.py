@@ -401,3 +401,15 @@ class TowerShelfLeft(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'COMPOUND__2_s1.step')
     color = '#7081ff'
+
+
+def part_files():
+    """The derived STEP file each part reads, keyed by file name.
+
+    ``simulation.tools.fastener_sites`` reads the derived parts straight
+    off disk, and this is how it learns what to call each one.
+    """
+    return {os.path.basename(node.step_source): name
+            for name, node in sorted(globals().items())
+            if isinstance(node, type) and issubclass(node, StepNode)
+            and getattr(node, 'step_source', None)}

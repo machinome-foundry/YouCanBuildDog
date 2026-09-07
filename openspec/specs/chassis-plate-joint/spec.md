@@ -1,7 +1,11 @@
 # chassis-plate-joint Specification
 
 ## Purpose
-TBD - created by archiving change simulate-the-dog. Update Purpose after archive.
+The machine has no hips. Two plates stacked in Z, each carrying one
+diagonal pair of legs, slide and turn against each other, and that joint
+is the whole of how the dog walks. This capability is what the joint must
+do and how far it may go.
+
 ## Requirements
 ### Requirement: Each chassis half carries one diagonal leg pair
 

@@ -1,7 +1,11 @@
 # gait-playback Specification
 
 ## Purpose
-TBD - created by archiving change simulate-the-dog. Update Purpose after archive.
+The sketch commands microseconds and the CAD draws millimetres, and
+nothing in the repository connects them. This capability is the machine
+walking the sketch's own sequences, at the sketch's own step time, with
+its parts staying clear of each other while it does.
+
 ## Requirements
 ### Requirement: The machine offers the sketch's poses
 

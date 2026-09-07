@@ -1,7 +1,11 @@
 # leg-parallelogram Specification
 
 ## Purpose
-TBD - created by archiving change simulate-the-dog. Update Purpose after archive.
+Each leg is two links of equal span carrying the lower leg between the
+chassis and the floor, which is what lets one servo per leg lift a foot
+that stays flat. Whether the four legs are really built that way -- and
+whether they are built alike -- is what this capability decides.
+
 ## Requirements
 ### Requirement: The two links of a leg are parallel and equal
 

@@ -16,11 +16,17 @@ assembly. It sits *on top of* `CAD/` and `DogCode/` and edits neither.
 ```sh
 pip install "solid-node[viewer]"
 solid build                          # build and publish the model
+solid test simulation/parts.py       # build all 51 parts
 solid test simulation/dog.py         # the contracts (exact kernel)
-solid test simulation/dog.py --faceted   # the same, ~20x faster, for the loop
+solid test simulation/dog.py --faceted   # the same, faster, for the loop
 solid develop                        # drive it in a browser
 solid snapshot -o dog.png --autocenter --viewall
 ```
+
+`leg.py` and `chassis.py` carry no companion of their own: a leg's swing
+port is bound by the chassis half above it and a half's by the machine,
+so neither is buildable alone and both are tested through
+`simulation/dog.py`, whose companion holds every contract.
 
 The first build derives one single-product STEP per solid from
 `CAD/dog02_9g.stp` into `simulation/parts/`, which is ignored by Git: it

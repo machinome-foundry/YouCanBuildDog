@@ -11,7 +11,8 @@ the foot.  Zero is the export's own pose.
 """
 
 from solid_node.math import cos, sin
-from solid_node.node import AssemblyNode, RotationalPort
+from solid_node.node import AssemblyNode
+from solid_node.motion.ports import RotationalPort
 
 from .fasteners import LEG_SITES, fastening, place
 from .layout import (BACK_LONG_PIVOT, BACK_SHORT_PIVOT, FRONT_LONG_PIVOT,

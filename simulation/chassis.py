@@ -26,7 +26,8 @@ centreline at y = -40.7 and y = +14.3, both inside the holder's footprint.
 It bolts to the moving half.
 """
 
-from solid_node.node import AssemblyNode, RotationalPort
+from solid_node.node import AssemblyNode
+from solid_node.motion.ports import RotationalPort
 
 from .fasteners import HELD, MOVING, TOWER, fastening, place
 from .leg import BackLeftLeg, BackRightLeg, FrontLeftLeg, FrontRightLeg

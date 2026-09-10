@@ -7,8 +7,10 @@ before the first edit and compared after the last.
 Stage B was **blocked** on two missing framework primitives (proposal,
 "Known gaps"): a carried-body joint (`Orbit`) and a stated composition
 order for two joints on one body. Both landed in solid-node main on
-2026-09-10 (ADR-093, ADR-094; `solid-node/workflow/archive/composed-joints-2026-09-10/`
-per the campaign tracker), and stage B is now done, on those two
+2026-09-10 (ADR-093, ADR-094; archived framework changes
+`solid-node/openspec/changes/archive/2026-09-10-joint-composition-order`
+and `2026-09-10-orbit-joint`, plan note
+`solid-node/workflow/docs/composed-joints.md`), and stage B is now done, on those two
 primitives exactly as proposed. Gap 3 (a relation fanning out over a
 list-held declaration, the leg's three fasteners) is still open and is
 NOT part of this stage: the fastener loop stays hand-written, per

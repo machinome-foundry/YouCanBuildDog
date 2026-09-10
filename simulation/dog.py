@@ -18,7 +18,7 @@ from solid_node.node import AssemblyNode
 from solid_node.simulation import Driver, Instruction
 
 from .chassis import HeldHalf, MovingHalf
-from .layout import (JOINT_CENTRE_X, JOINT_CENTRE_Y, LEG_SWING_MAX, SKETCH_STEP_TIME,
+from .layout import (LEG_SWING_MAX, SKETCH_STEP_TIME,
                      SLIDE_MAX, TURN_MAX, us_to_slide, us_to_swing, us_to_turn,
                      SKETCH_LEG_LIFT_US, SKETCH_SLIDE_AFT_US,
                      SKETCH_SLIDE_FORE_US, SKETCH_TURN_US)
@@ -45,6 +45,13 @@ class Dog(AssemblyNode):
     slide = Driver(default=0.0, range=(-SLIDE_MAX, SLIDE_MAX), unit='mm')
     turn = Driver(default=0.0, range=(-TURN_MAX, TURN_MAX), unit='deg')
 
+    front_left.drives(held.front_left.swing)
+    back_right.drives(held.back_right.swing)
+    front_right.drives(moving.front_right.swing)
+    back_left.drives(moving.back_left.swing)
+    turn.drives(moving.pivot)
+    slide.drives(moving.slide)
+
     instructions = {
         # The sketch's own poses.  `Lift A` is servo1 and servo2's pair,
         # `Lift B` is servo3 and servo4's; each walk sequence alternates
@@ -69,16 +76,3 @@ class Dog(AssemblyNode):
         'Turn': Instruction({'turn': TURN, 'slide': 0.0},
                             duration=SKETCH_STEP_TIME),
     }
-
-    def simulate(self):
-        self.held.front_left_swing = self.front_left
-        self.held.back_right_swing = self.back_right
-        self.moving.front_right_swing = self.front_right
-        self.moving.back_left_swing = self.back_left
-
-        # The joint: turn about the centre the two plates' arcs share,
-        # then slide along the channel the held plate holds still.
-        self.moving.translate([-JOINT_CENTRE_X, -JOINT_CENTRE_Y, 0])
-        self.moving.rotate(self.turn, [0, 0, 1])
-        self.moving.translate([JOINT_CENTRE_X,
-                               JOINT_CENTRE_Y + self.slide, 0])

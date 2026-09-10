@@ -8,6 +8,25 @@ the design, and it is why one servo per leg is enough.
 
 A leg is driven through its ``swing`` port, in degrees, positive lifting
 the foot.  Zero is the export's own pose.
+
+The parallelogram itself is not written here any more.  Every link that
+turns declares its own ``turn = Revolute(...)`` in ``simulation.parts``,
+anchored at the chassis pivot it turns about; every part the parallelogram
+carries declares its own ``carry = Orbit(...)``, anchored at the same
+pivot and carrying the leg's own knee pivot (``layout.LEG_KNEE_PIVOTS``).
+Each leg subclass below wires its own ``swing`` down into both kinds of
+child in its own class body -- ``turn=swing`` for a link,
+``carry=swing`` for a carried part -- so a leg is now a parallelogram
+because of what its thirteen link and twenty carry joints say, not
+because of arithmetic run by hand.  ``swing`` is declared once per leg
+class rather than on this base, because a wiring keyword must be a name
+the same class body can see.
+
+The three fastener screws below each leg's chassis pivots still ride the
+parallelogram by hand, in ``simulate()``: they are held in a list
+(``fasteners = [fastening(name) for name in LEG_SITES[...]]``) and a
+relation cannot yet fan out over a list-held declaration, so
+``swung_offset()`` survives for them alone.
 """
 
 from solid_node.math import cos, sin
@@ -44,6 +63,10 @@ def swung_offset(angle, span):
 
     ``angle`` may be a number or a symbolic driver expression, so the
     trigonometry comes from ``solid_node.math`` and works both ways.
+
+    This is now only the fasteners' arithmetic: every carried part uses
+    the identical formula through its own declared ``Orbit`` instead
+    (see the module docstring).
     """
     span_y, span_z = span
     turned_y = span_y * cos(angle) - span_z * sin(angle)
@@ -54,39 +77,27 @@ def swung_offset(angle, span):
 class Leg(AssemblyNode):
     """A parallelogram leg, swung about its two chassis pivots.
 
-    Subclasses declare the parts and the two pivots.  ``LINKS`` names the
-    children that rotate, paired with the pivot they rotate about;
-    ``CARRIED`` names the children that ride on the parallelogram.
+    Subclasses declare the parts, each already carrying its own joint,
+    and wire them from their own ``swing`` port.  ``SPAN_KEY`` is the key
+    into ``LINK_SPANS`` this leg's fasteners ride on; it is the one piece
+    of the old hand-written arithmetic that survives, because the three
+    fastener screws are list-held and a relation cannot fan out over a
+    list yet.
 
-    A leg carries the three screws below its chassis pivots -- the two
-    knees and the ankle.  All three stand on axes the parallelogram
-    translates, so they ride with the lower leg.  The two chassis pivots
-    are the chassis half's: the leg turns about them and they never
-    move.
+    The two chassis pivots are the chassis half's: the leg turns about
+    them and they never move.
     """
 
-    swing = RotationalPort(unit='deg')
-
-    #: ``(attribute name, pivot)`` for each rotating child.
-    LINKS = ()
-    #: Attribute names of the children the parallelogram carries.
-    CARRIED = ()
-    #: The key into ``LINK_SPANS`` for this leg's own measured span.
+    #: The key into ``LINK_SPANS`` for this leg's own measured span, used
+    #: only for the fasteners now (see the module docstring).
     SPAN_KEY = None
 
     def render(self):
         place(self.fasteners)
 
     def simulate(self):
-        angle = self.swing.value
-        for name, (pivot_y, pivot_z) in self.LINKS:
-            link = getattr(self, name)
-            link.translate([0, -pivot_y, -pivot_z])
-            link.rotate(angle, [1, 0, 0])
-            link.translate([0, pivot_y, pivot_z])
-        offset_y, offset_z = swung_offset(angle, LINK_SPANS[self.SPAN_KEY])
-        for name in self.CARRIED:
-            getattr(self, name).translate([0, offset_y, offset_z])
+        offset_y, offset_z = swung_offset(self.swing.value,
+                                          LINK_SPANS[self.SPAN_KEY])
         for fastening_node in self.fasteners:
             fastening_node.translate([0, offset_y, offset_z])
 
@@ -108,19 +119,17 @@ class _BackLeg(Leg):
 class FrontLeftLeg(_FrontLeg):
     """The front-left leg, carried by the held (upper) chassis half."""
 
-    short_link = FrontLeftShortLink()
-    long_link_inner = FrontLeftLongLinkInner()
-    long_link_outer = FrontLeftLongLinkOuter()
-    cheek_outer = FrontLeftCheekOuter()
-    cheek_inner = FrontLeftCheekInner()
-    toe_block = FrontLeftToeBlock()
-    shin = FrontLeftShin()
-    foot_pad = FrontLeftFootPad()
+    swing = RotationalPort(unit='deg')
 
-    LINKS = (('short_link', FRONT_SHORT_PIVOT),
-             ('long_link_inner', FRONT_LONG_PIVOT),
-             ('long_link_outer', FRONT_LONG_PIVOT))
-    CARRIED = ('cheek_outer', 'cheek_inner', 'toe_block', 'shin', 'foot_pad')
+    short_link = FrontLeftShortLink(turn=swing)
+    long_link_inner = FrontLeftLongLinkInner(turn=swing)
+    long_link_outer = FrontLeftLongLinkOuter(turn=swing)
+    cheek_outer = FrontLeftCheekOuter(carry=swing)
+    cheek_inner = FrontLeftCheekInner(carry=swing)
+    toe_block = FrontLeftToeBlock(carry=swing)
+    shin = FrontLeftShin(carry=swing)
+    foot_pad = FrontLeftFootPad(carry=swing)
+
     SPAN_KEY = 'front_left'
 
     fasteners = [fastening(name)
@@ -130,19 +139,17 @@ class FrontLeftLeg(_FrontLeg):
 class FrontRightLeg(_FrontLeg):
     """The front-right leg, carried by the moving (lower) chassis half."""
 
-    short_link = FrontRightShortLink()
-    long_link_inner = FrontRightLongLinkInner()
-    long_link_outer = FrontRightLongLinkOuter()
-    cheek_outer = FrontRightCheekOuter()
-    cheek_inner = FrontRightCheekInner()
-    toe_block = FrontRightToeBlock()
-    shin = FrontRightShin()
-    foot_pad = FrontRightFootPad()
+    swing = RotationalPort(unit='deg')
 
-    LINKS = (('short_link', FRONT_SHORT_PIVOT),
-             ('long_link_inner', FRONT_LONG_PIVOT),
-             ('long_link_outer', FRONT_LONG_PIVOT))
-    CARRIED = ('cheek_outer', 'cheek_inner', 'toe_block', 'shin', 'foot_pad')
+    short_link = FrontRightShortLink(turn=swing)
+    long_link_inner = FrontRightLongLinkInner(turn=swing)
+    long_link_outer = FrontRightLongLinkOuter(turn=swing)
+    cheek_outer = FrontRightCheekOuter(carry=swing)
+    cheek_inner = FrontRightCheekInner(carry=swing)
+    toe_block = FrontRightToeBlock(carry=swing)
+    shin = FrontRightShin(carry=swing)
+    foot_pad = FrontRightFootPad(carry=swing)
+
     SPAN_KEY = 'front_right'
 
     fasteners = [fastening(name)
@@ -156,21 +163,18 @@ class BackLeftLeg(_BackLeg):
     the chassis pivot and so turns about itself.
     """
 
-    short_link = BackLeftShortLink()
-    short_link_sliver = BackLeftShortLinkSliver()
-    long_link_inner = BackLeftLongLinkInner()
-    long_link_outer = BackLeftLongLinkOuter()
-    cheek_outer = BackLeftCheekOuter()
-    cheek_inner = BackLeftCheekInner()
-    toe_block = BackLeftToeBlock()
-    shin = BackLeftShin()
-    foot_pad = BackLeftFootPad()
+    swing = RotationalPort(unit='deg')
 
-    LINKS = (('short_link', BACK_SHORT_PIVOT),
-             ('short_link_sliver', BACK_SHORT_PIVOT),
-             ('long_link_inner', BACK_LONG_PIVOT),
-             ('long_link_outer', BACK_LONG_PIVOT))
-    CARRIED = ('cheek_outer', 'cheek_inner', 'toe_block', 'shin', 'foot_pad')
+    short_link = BackLeftShortLink(turn=swing)
+    short_link_sliver = BackLeftShortLinkSliver(turn=swing)
+    long_link_inner = BackLeftLongLinkInner(turn=swing)
+    long_link_outer = BackLeftLongLinkOuter(turn=swing)
+    cheek_outer = BackLeftCheekOuter(carry=swing)
+    cheek_inner = BackLeftCheekInner(carry=swing)
+    toe_block = BackLeftToeBlock(carry=swing)
+    shin = BackLeftShin(carry=swing)
+    foot_pad = BackLeftFootPad(carry=swing)
+
     SPAN_KEY = 'back_left'
 
     fasteners = [fastening(name)
@@ -180,19 +184,17 @@ class BackLeftLeg(_BackLeg):
 class BackRightLeg(_BackLeg):
     """The back-right leg, carried by the held (upper) chassis half."""
 
-    short_link = BackRightShortLink()
-    long_link_inner = BackRightLongLinkInner()
-    long_link_outer = BackRightLongLinkOuter()
-    cheek_outer = BackRightCheekOuter()
-    cheek_inner = BackRightCheekInner()
-    toe_block = BackRightToeBlock()
-    shin = BackRightShin()
-    foot_pad = BackRightFootPad()
+    swing = RotationalPort(unit='deg')
 
-    LINKS = (('short_link', BACK_SHORT_PIVOT),
-             ('long_link_inner', BACK_LONG_PIVOT),
-             ('long_link_outer', BACK_LONG_PIVOT))
-    CARRIED = ('cheek_outer', 'cheek_inner', 'toe_block', 'shin', 'foot_pad')
+    short_link = BackRightShortLink(turn=swing)
+    long_link_inner = BackRightLongLinkInner(turn=swing)
+    long_link_outer = BackRightLongLinkOuter(turn=swing)
+    cheek_outer = BackRightCheekOuter(carry=swing)
+    cheek_inner = BackRightCheekInner(carry=swing)
+    toe_block = BackRightToeBlock(carry=swing)
+    shin = BackRightShin(carry=swing)
+    foot_pad = BackRightFootPad(carry=swing)
+
     SPAN_KEY = 'back_right'
 
     fasteners = [fastening(name)

@@ -16,7 +16,10 @@ here too, named as fragments.
 import os
 
 from solid_node.node import StepNode
+from solid_node.motion.joints import Orbit, Revolute
 
+from .layout import (BACK_LONG_PIVOT, BACK_SHORT_PIVOT, FRONT_LONG_PIVOT,
+                     FRONT_SHORT_PIVOT, LEG_KNEE_PIVOTS, LEG_SWING_MAX)
 from .tools.split_step import PARTS_DIR, ensure_parts
 
 ensure_parts()
@@ -50,6 +53,8 @@ class FrontLeftShortLink(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Uleg01_s0.step')
     color = '#7081ff'
+    turn = Revolute(axis=(1, 0, 0), at=(0, *FRONT_SHORT_PIVOT),
+                    range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class FrontLeftLongLinkInner(_Part, StepNode):
@@ -57,6 +62,8 @@ class FrontLeftLongLinkInner(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Uleg01__1_s0.step')
     color = '#7081ff'
+    turn = Revolute(axis=(1, 0, 0), at=(0, *FRONT_LONG_PIVOT),
+                    range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class FrontLeftLongLinkOuter(_Part, StepNode):
@@ -64,6 +71,8 @@ class FrontLeftLongLinkOuter(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Uleg01__1_s1.step')
     color = '#7081ff'
+    turn = Revolute(axis=(1, 0, 0), at=(0, *FRONT_LONG_PIVOT),
+                    range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class FrontLeftCheekOuter(_Part, StepNode):
@@ -71,6 +80,9 @@ class FrontLeftCheekOuter(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Lleg_s0.step')
     color = '#5a6bd8'
+    carry = Orbit(axis=(1, 0, 0), at=(0, *FRONT_SHORT_PIVOT),
+                 carries=(0, *LEG_KNEE_PIVOTS['front_left']),
+                 range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class FrontLeftCheekInner(_Part, StepNode):
@@ -78,6 +90,9 @@ class FrontLeftCheekInner(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Lleg_s1.step')
     color = '#5a6bd8'
+    carry = Orbit(axis=(1, 0, 0), at=(0, *FRONT_SHORT_PIVOT),
+                 carries=(0, *LEG_KNEE_PIVOTS['front_left']),
+                 range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class FrontLeftToeBlock(_Part, StepNode):
@@ -85,6 +100,9 @@ class FrontLeftToeBlock(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Lleg_s2.step')
     color = '#8ad152'
+    carry = Orbit(axis=(1, 0, 0), at=(0, *FRONT_SHORT_PIVOT),
+                 carries=(0, *LEG_KNEE_PIVOTS['front_left']),
+                 range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class FrontLeftShin(_Part, StepNode):
@@ -92,6 +110,9 @@ class FrontLeftShin(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Lleg_s3.step')
     color = '#8ad152'
+    carry = Orbit(axis=(1, 0, 0), at=(0, *FRONT_SHORT_PIVOT),
+                 carries=(0, *LEG_KNEE_PIVOTS['front_left']),
+                 range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class FrontLeftFootPad(_Part, StepNode):
@@ -99,6 +120,9 @@ class FrontLeftFootPad(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Lleg_s4.step')
     color = '#2f3640'
+    carry = Orbit(axis=(1, 0, 0), at=(0, *FRONT_SHORT_PIVOT),
+                 carries=(0, *LEG_KNEE_PIVOTS['front_left']),
+                 range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class FrontRightShortLink(_Part, StepNode):
@@ -106,6 +130,8 @@ class FrontRightShortLink(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Uleg01__5_s0.step')
     color = '#7081ff'
+    turn = Revolute(axis=(1, 0, 0), at=(0, *FRONT_SHORT_PIVOT),
+                    range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class FrontRightLongLinkOuter(_Part, StepNode):
@@ -113,6 +139,8 @@ class FrontRightLongLinkOuter(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Uleg01__1___1_s0.step')
     color = '#7081ff'
+    turn = Revolute(axis=(1, 0, 0), at=(0, *FRONT_LONG_PIVOT),
+                    range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class FrontRightLongLinkInner(_Part, StepNode):
@@ -120,6 +148,8 @@ class FrontRightLongLinkInner(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Uleg01__1___1_s1.step')
     color = '#7081ff'
+    turn = Revolute(axis=(1, 0, 0), at=(0, *FRONT_LONG_PIVOT),
+                    range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class FrontRightCheekOuter(_Part, StepNode):
@@ -127,6 +157,9 @@ class FrontRightCheekOuter(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Lleg__1___3_s0.step')
     color = '#5a6bd8'
+    carry = Orbit(axis=(1, 0, 0), at=(0, *FRONT_SHORT_PIVOT),
+                 carries=(0, *LEG_KNEE_PIVOTS['front_right']),
+                 range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class FrontRightCheekInner(_Part, StepNode):
@@ -134,6 +167,9 @@ class FrontRightCheekInner(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Lleg__1___3_s2.step')
     color = '#5a6bd8'
+    carry = Orbit(axis=(1, 0, 0), at=(0, *FRONT_SHORT_PIVOT),
+                 carries=(0, *LEG_KNEE_PIVOTS['front_right']),
+                 range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class FrontRightToeBlock(_Part, StepNode):
@@ -142,6 +178,9 @@ class FrontRightToeBlock(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'COMPOUND_s6.step')
     color = '#8ad152'
+    carry = Orbit(axis=(1, 0, 0), at=(0, *FRONT_SHORT_PIVOT),
+                 carries=(0, *LEG_KNEE_PIVOTS['front_right']),
+                 range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class FrontRightShin(_Part, StepNode):
@@ -149,6 +188,9 @@ class FrontRightShin(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Lleg__1___3_s3.step')
     color = '#8ad152'
+    carry = Orbit(axis=(1, 0, 0), at=(0, *FRONT_SHORT_PIVOT),
+                 carries=(0, *LEG_KNEE_PIVOTS['front_right']),
+                 range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class FrontRightFootPad(_Part, StepNode):
@@ -156,6 +198,9 @@ class FrontRightFootPad(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Lleg__1___3_s1.step')
     color = '#2f3640'
+    carry = Orbit(axis=(1, 0, 0), at=(0, *FRONT_SHORT_PIVOT),
+                 carries=(0, *LEG_KNEE_PIVOTS['front_right']),
+                 range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class BackLeftShortLink(_Part, StepNode):
@@ -164,6 +209,8 @@ class BackLeftShortLink(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Uleg01__3_s1.step')
     color = '#7081ff'
+    turn = Revolute(axis=(1, 0, 0), at=(0, *BACK_SHORT_PIVOT),
+                    range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class BackLeftShortLinkSliver(_Part, StepNode):
@@ -172,6 +219,8 @@ class BackLeftShortLinkSliver(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Uleg01__3_s0.step')
     color = '#9aa0a6'
+    turn = Revolute(axis=(1, 0, 0), at=(0, *BACK_SHORT_PIVOT),
+                    range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class BackLeftLongLinkOuter(_Part, StepNode):
@@ -179,6 +228,8 @@ class BackLeftLongLinkOuter(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Uleg01__2_s0.step')
     color = '#7081ff'
+    turn = Revolute(axis=(1, 0, 0), at=(0, *BACK_LONG_PIVOT),
+                    range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class BackLeftLongLinkInner(_Part, StepNode):
@@ -186,6 +237,8 @@ class BackLeftLongLinkInner(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Uleg01__2_s1.step')
     color = '#7081ff'
+    turn = Revolute(axis=(1, 0, 0), at=(0, *BACK_LONG_PIVOT),
+                    range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class BackLeftCheekOuter(_Part, StepNode):
@@ -193,6 +246,9 @@ class BackLeftCheekOuter(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Lleg__1___3___1_s1.step')
     color = '#5a6bd8'
+    carry = Orbit(axis=(1, 0, 0), at=(0, *BACK_SHORT_PIVOT),
+                 carries=(0, *LEG_KNEE_PIVOTS['back_left']),
+                 range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class BackLeftCheekInner(_Part, StepNode):
@@ -200,6 +256,9 @@ class BackLeftCheekInner(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Lleg__1___3___1_s0.step')
     color = '#5a6bd8'
+    carry = Orbit(axis=(1, 0, 0), at=(0, *BACK_SHORT_PIVOT),
+                 carries=(0, *LEG_KNEE_PIVOTS['back_left']),
+                 range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class BackLeftToeBlock(_Part, StepNode):
@@ -207,6 +266,9 @@ class BackLeftToeBlock(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Lleg__1___3___1_s2.step')
     color = '#8ad152'
+    carry = Orbit(axis=(1, 0, 0), at=(0, *BACK_SHORT_PIVOT),
+                 carries=(0, *LEG_KNEE_PIVOTS['back_left']),
+                 range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class BackLeftShin(_Part, StepNode):
@@ -214,6 +276,9 @@ class BackLeftShin(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Lleg__1___3___1_s3.step')
     color = '#8ad152'
+    carry = Orbit(axis=(1, 0, 0), at=(0, *BACK_SHORT_PIVOT),
+                 carries=(0, *LEG_KNEE_PIVOTS['back_left']),
+                 range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class BackLeftFootPad(_Part, StepNode):
@@ -221,6 +286,9 @@ class BackLeftFootPad(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Lleg__1___3___1_s4.step')
     color = '#2f3640'
+    carry = Orbit(axis=(1, 0, 0), at=(0, *BACK_SHORT_PIVOT),
+                 carries=(0, *LEG_KNEE_PIVOTS['back_left']),
+                 range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class BackRightShortLink(_Part, StepNode):
@@ -228,6 +296,8 @@ class BackRightShortLink(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Uleg03_s0.step')
     color = '#7081ff'
+    turn = Revolute(axis=(1, 0, 0), at=(0, *BACK_SHORT_PIVOT),
+                    range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class BackRightLongLinkOuter(_Part, StepNode):
@@ -235,6 +305,8 @@ class BackRightLongLinkOuter(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Uleg01__4_s0.step')
     color = '#7081ff'
+    turn = Revolute(axis=(1, 0, 0), at=(0, *BACK_LONG_PIVOT),
+                    range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class BackRightLongLinkInner(_Part, StepNode):
@@ -242,6 +314,8 @@ class BackRightLongLinkInner(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Uleg01__4_s1.step')
     color = '#7081ff'
+    turn = Revolute(axis=(1, 0, 0), at=(0, *BACK_LONG_PIVOT),
+                    range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class BackRightCheekOuter(_Part, StepNode):
@@ -249,6 +323,9 @@ class BackRightCheekOuter(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Lleg__2_s0.step')
     color = '#5a6bd8'
+    carry = Orbit(axis=(1, 0, 0), at=(0, *BACK_SHORT_PIVOT),
+                 carries=(0, *LEG_KNEE_PIVOTS['back_right']),
+                 range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class BackRightCheekInner(_Part, StepNode):
@@ -256,6 +333,9 @@ class BackRightCheekInner(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Lleg__2_s1.step')
     color = '#5a6bd8'
+    carry = Orbit(axis=(1, 0, 0), at=(0, *BACK_SHORT_PIVOT),
+                 carries=(0, *LEG_KNEE_PIVOTS['back_right']),
+                 range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class BackRightToeBlock(_Part, StepNode):
@@ -265,6 +345,9 @@ class BackRightToeBlock(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'COMPOUND__1_s3.step')
     color = '#8ad152'
+    carry = Orbit(axis=(1, 0, 0), at=(0, *BACK_SHORT_PIVOT),
+                 carries=(0, *LEG_KNEE_PIVOTS['back_right']),
+                 range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class BackRightShin(_Part, StepNode):
@@ -272,6 +355,9 @@ class BackRightShin(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Lleg__2_s3.step')
     color = '#8ad152'
+    carry = Orbit(axis=(1, 0, 0), at=(0, *BACK_SHORT_PIVOT),
+                 carries=(0, *LEG_KNEE_PIVOTS['back_right']),
+                 range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class BackRightFootPad(_Part, StepNode):
@@ -279,6 +365,9 @@ class BackRightFootPad(_Part, StepNode):
 
     step_source = os.path.join(PARTS_DIR, 'Lleg__2_s2.step')
     color = '#2f3640'
+    carry = Orbit(axis=(1, 0, 0), at=(0, *BACK_SHORT_PIVOT),
+                 carries=(0, *LEG_KNEE_PIVOTS['back_right']),
+                 range=(0, LEG_SWING_MAX), unit='deg')
 
 
 class LowerPlate(_Part, StepNode):

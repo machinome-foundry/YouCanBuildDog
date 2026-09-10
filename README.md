@@ -71,9 +71,17 @@ Ground up, if you want to read it in order:
 5. `simulation/hardware.py` — the M3 screws and nuts, drawn from
    catalogue dimensions.
 6. `simulation/fasteners.py` — where all thirty of them go.
-7. `simulation/leg.py` — the parallelogram leg.
-8. `simulation/chassis.py` — the two halves and what each carries.
-9. `simulation/dog.py` — the machine, its drivers and its instructions.
+7. `simulation/leg.py` — the parallelogram leg: each part in `parts.py`
+   already carries its own `Revolute` (a link) or `Orbit` (a carried
+   part), so a leg is a class body wiring its own `swing` port down into
+   thirteen link joints and twenty carry joints, plus the three fastener
+   screws that still ride the parallelogram by hand.
+8. `simulation/chassis.py` — the two halves and what each carries; the
+   plate joint is two more declared joints, `MovingHalf.pivot` (a
+   `Revolute`) and `MovingHalf.slide` (a `Prismatic`), composed
+   pivot-innermost.
+9. `simulation/dog.py` — the machine, its drivers, six relations reaching
+   every joint by path, and its instructions.
 
 `docs/measurements.md` holds the readings; the design record is
 `openspec/changes/archive/`.

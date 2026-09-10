@@ -76,6 +76,17 @@ LEG_PIVOTS = {
     'back_right': (BACK_SHORT_PIVOT, BACK_LONG_PIVOT),
 }
 
+#: The knee pivot (y, z) each leg's carried parts orbit around: the
+#: short-link chassis pivot plus the leg's own measured span, both
+#: already recorded above.  Derived, not measured -- it is exactly the
+#: point `LINK_SPANS` already describes relative to the chassis pivot,
+#: and it is what an `Orbit`'s `carries` names for the parallelogram's
+#: carried bodies (`layout.LINK_SPANS`, "the leg parallelogram").
+LEG_KNEE_PIVOTS = {
+    leg: (LEG_PIVOTS[leg][0][0] + span[0], LEG_PIVOTS[leg][0][1] + span[1])
+    for leg, span in LINK_SPANS.items()
+}
+
 #: How far a link's knee bore misses the lower leg's own upper bore at
 #: rest, per leg, as ``(dy, dz)``.  Three legs register exactly.  The
 #: **back-right** leg is out by 0.1048 mm, the export's own placement

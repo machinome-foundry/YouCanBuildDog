@@ -4,10 +4,15 @@ Behaviour-preserving throughout: the acceptance is that every leaf's
 composed world matrix is unchanged at every pose, so evidence is captured
 before the first edit and compared after the last.
 
-Stage B is **blocked** on two missing framework primitives (proposal,
+Stage B was **blocked** on two missing framework primitives (proposal,
 "Known gaps"): a carried-body joint (`Orbit`) and a stated composition
-order for two joints on one body. Do sections 1–2 now, commit, and stop.
-Do not refactor around the gaps.
+order for two joints on one body. Both landed in solid-node main on
+2026-09-10 (ADR-093, ADR-094; `solid-node/workflow/archive/composed-joints-2026-09-10/`
+per the campaign tracker), and stage B is now done, on those two
+primitives exactly as proposed. Gap 3 (a relation fanning out over a
+list-held declaration, the leg's three fasteners) is still open and is
+NOT part of this stage: the fastener loop stays hand-written, per
+task 3.6's own fallback.
 
 ## 0. Pre-existing state
 
@@ -70,58 +75,112 @@ the reported total (10+5+6+4+3+2 = 30), so every suite is recorded green.
 | IntegrityTest | 3 | green |
 | GaitScenarioTest | 2 | green |
 
-## 2. Record the gaps and stop
+## 2. Record the gaps and stop (2026-09-09, superseded)
 
-- [ ] 2.1 Report to the orchestrator: the stage A commit, the baseline
-      table, and the three gaps of the proposal, so the two blocking ones
-      are written into `solid-node/workflow/warts.md` under "Motion
-      catalogue refactor" with the sentences the project wants — the
+- [x] 2.1 Reported to the orchestrator: the stage A commit, the baseline
+      table, and the three gaps of the proposal; the two blocking ones
+      were written into `solid-node/workflow/warts.md` under "Motion
+      catalogue refactor" with the sentences the project wanted — the
       per-leg `Orbit` carry (radius 40.0000 mm at −55.000°, and 39.9239 mm
       at −55.104° for the back-left leg) and the pivot-innermost
       composition of `MovingHalf.pivot` with `MovingHalf.slide`.
-- [ ] 2.2 Mark the project `deferred` in
-      `libresolid-studio/docs/motion-general-refactor.md` (orchestrator's
-      edit, not the implementer's).
+- [x] 2.2 Marked the project `deferred` in
+      `libresolid-studio/docs/motion-general-refactor.md`.
 
-## 3. Stage B — the motion refactor (BLOCKED, do not start)
+## 3. Stage B — the motion refactor (2026-09-10, done)
 
-Kept here so it can be executed unchanged once the primitives land.
+Executed against ADR-093 (declaration-order composition) and ADR-094
+(`Orbit`) as they actually shipped, which needed two deviations from the
+letter of the proposal — recorded at each step.
 
-- [ ] 3.1 Declare `MovingHalf.pivot` (`Revolute`, axis `(0, 0, 1)`, at
+- [x] 3.1 Declared `MovingHalf.pivot` (`Revolute`, axis `(0, 0, 1)`, at
       `(JOINT_CENTRE_X, JOINT_CENTRE_Y, 0)`, range `±TURN_MAX`, deg) and
       `MovingHalf.slide` (`Prismatic`, axis `(0, 1, 0)`, range
-      `±SLIDE_MAX`, mm), composing pivot-innermost.
-- [ ] 3.2 Declare the thirteen link `Revolute`s on the part classes in
+      `±SLIDE_MAX`, mm) in `simulation/chassis.py`. `pivot` is declared
+      BEFORE `slide` in the class body, which under ADR-093 is what makes
+      it compose innermost — the FIRST declared joint is innermost, not
+      the first *bound* one, which is how the proposal's own "Known gap 2"
+      had described the open question. `JointTest`'s four tests, which
+      are the acceptance for this composition, are green (see 4.2).
+- [x] 3.2 Declared the thirteen link `Revolute`s on the part classes in
       `simulation/parts.py`, axis `(1, 0, 0)`, range `(0, LEG_SWING_MAX)`,
       each anchored at `(0, *PIVOT)` from `layout` per the proposal's
-      table. Delete `Leg.LINKS`.
-- [ ] 3.3 Declare the twenty carry joints on the five carried part classes
-      of each leg, radius and phase from `layout.LINK_SPANS[leg]`. Delete
-      `Leg.CARRIED`, `Leg.SPAN_KEY` and `swung_offset()`.
-- [ ] 3.4 Declare `swing = RotationalPort(unit='deg')` on each of the four
-      leg classes and wire all 33 moving bodies from it in the class body
-      (`turn=swing` / `carry=swing`); fall back to 33 `swing.drives(...)`
-      relations in the same class bodies if a port may not be a wiring
-      source.
-- [ ] 3.5 Delete the four forwarding ports and both halves' `simulate()`;
-      state the six root relations in `Dog`'s class body and delete
-      `Dog.simulate()`.
-- [ ] 3.6 Fan the leg's three fasteners out of `Leg.simulate()` if gap 3
-      also has a primitive; otherwise leave exactly that loop and nothing
-      else in `Leg.simulate()`.
-- [ ] 3.7 Do not introduce a `LowerLeg` assembly, do not rename a leg
-      attribute, a part attribute or a driver, and do not touch a
-      `render()`.
+      table (`FRONT_SHORT_PIVOT`, `FRONT_LONG_PIVOT`, `BACK_SHORT_PIVOT`,
+      `BACK_LONG_PIVOT`). Deleted `Leg.LINKS`.
+- [x] 3.3 Declared the twenty carry joints on the five carried part
+      classes of each leg — **deviation**: as shipped, `Orbit` takes
+      `carries` (a point), not `radius=`/`phase=` (the proposal's "Known
+      gap 1" spelling, written before ADR-094 settled); radius and phase
+      are derived and refused as arguments. Wrote, per class:
+
+          carry = Orbit(axis=(1, 0, 0), at=(0, *SHORT_PIVOT),
+                        carries=(0, *KNEE_PIVOT),
+                        range=(0, LEG_SWING_MAX), unit='deg')
+
+      `KNEE_PIVOT` is not a number the proposal or `layout.py` already
+      had: added `layout.LEG_KNEE_PIVOTS`, one entry per leg, derived as
+      the leg's own chassis short pivot plus its own `LINK_SPANS` entry
+      (`FRONT_KNEE_PIVOT`'s y,z, `(-15.7138, -48.1092)`, independently
+      matches `fasteners.SITES['front_left_knee_short'].point`'s y,z to
+      four decimal places — a derivation, not a new measurement). Added
+      `range=(0, LEG_SWING_MAX)` to every carry joint, matching the link
+      `Revolute`s and the leg's own swing driver; the proposal's "Known
+      gap 1" sentence did not state a range. Deleted `Leg.CARRIED`.
+      **Kept** `Leg.SPAN_KEY` and `swung_offset()` — see 3.6.
+- [x] 3.4 Declared `swing = RotationalPort(unit='deg')` on each of the
+      four leg classes (`FrontLeftLeg`, `FrontRightLeg`, `BackLeftLeg`,
+      `BackRightLeg`) and wired all 33 moving bodies from it in the same
+      class body (`turn=swing` for the thirteen links, `carry=swing` for
+      the twenty carried parts); a plain port works as a wiring source as
+      proposed, so the 33-relation fallback was not needed.
+- [x] 3.5 Deleted the four forwarding ports
+      (`HeldHalf.front_left_swing`/`back_right_swing`,
+      `MovingHalf.front_right_swing`/`back_left_swing`) and both halves'
+      `simulate()`. Stated the six root relations in `Dog`'s class body:
+
+          front_left.drives(held.front_left.swing)
+          back_right.drives(held.back_right.swing)
+          front_right.drives(moving.front_right.swing)
+          back_left.drives(moving.back_left.swing)
+          turn.drives(moving.pivot)
+          slide.drives(moving.slide)
+
+      and deleted `Dog.simulate()` entirely.
+- [x] 3.6 Gap 3 (fan-out over a list-held declaration) has NO primitive
+      yet — not part of this stage's unblocking (only `Orbit` and the
+      composition order landed). Per the task's own fallback, left
+      exactly the fastener loop and nothing else in `Leg.simulate()`:
+
+          def simulate(self):
+              offset_y, offset_z = swung_offset(self.swing.value,
+                                                LINK_SPANS[self.SPAN_KEY])
+              for fastening_node in self.fasteners:
+                  fastening_node.translate([0, offset_y, offset_z])
+
+      **Deviation from the letter of 3.3**: `Leg.SPAN_KEY` and
+      `swung_offset()` are kept rather than deleted, because this loop
+      still needs both; 3.3's "delete `SPAN_KEY` and `swung_offset()`"
+      was written assuming gap 3 might close alongside gaps 1–2, and it
+      has not.
+- [x] 3.7 No `LowerLeg` assembly introduced; no leg attribute, part
+      attribute or driver renamed; no `render()` touched.
 
 ## 4. Evidence again (stage B)
 
-- [ ] 4.1 Re-capture both pose files and compare: maximum deviation 0 over
-      every leaf and every pose, fasteners included.
-- [ ] 4.2 Re-run `solid test --faceted simulation/dog.py`: the same suites
-      green as the baseline, none newly red. `JointTest`'s four tests are
-      the witness for the composition order; `test_each_link_turns_about_its_own_chassis_pivot`
-      is the witness for the thirteen anchors; `test_at_rest_the_model_is_the_export`
-      is the witness that the tree still has its 51 solids on their own
-      paths.
-- [ ] 4.3 Update `README.md` with how the machine moves and what still
-      moves by hand, and report every deviation from the proposal.
+- [x] 4.1 Re-captured both pose files on the current framework (stage A's
+      captures predate ADR-093/094 and were retaken rather than reused)
+      and compared: **maximum deviation 0.000e+00** over 17 range-derived
+      poses (101 leaves) and over the 23-pose file carrying the six named
+      instructions' own driver targets, fasteners included (fastener
+      placement is a leaf transform like any other, captured the same
+      way).
+- [x] 4.2 Re-ran `solid test --faceted simulation/dog.py`: **30 passed, 0
+      failed** (295.05 s), the same 30 as the baseline, none newly red.
+      `JointTest`'s four tests (composition-order witness),
+      `test_each_link_turns_about_its_own_chassis_pivot` (the thirteen
+      anchors) and `test_at_rest_the_model_is_the_export` (the 51-solid
+      tree shape) are all green.
+- [x] 4.3 Updated `README.md`'s "How it is built" (items 7–9) to describe
+      the joint-and-relation design in place of the old hand-conjugated
+      one. Every deviation from the proposal is recorded above (3.3,
+      3.6) and in the implementer's report to the orchestrator.

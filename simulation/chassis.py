@@ -27,9 +27,10 @@ It bolts to the moving half.
 """
 
 from solid_node.node import AssemblyNode
-from solid_node.motion.ports import RotationalPort
+from solid_node.motion.joints import Prismatic, Revolute
 
 from .fasteners import HELD, MOVING, TOWER, fastening, place
+from .layout import JOINT_CENTRE_X, JOINT_CENTRE_Y, SLIDE_MAX, TURN_MAX
 from .leg import BackLeftLeg, BackRightLeg, FrontLeftLeg, FrontRightLeg
 from .parts import (BackLeftBracket, BackLeftPivotSliver, BackRightBracket,
                     BatteryCell, BatteryHolder, FrontLeftBracket,
@@ -87,23 +88,26 @@ class HeldHalf(AssemblyNode):
 
     fasteners = [fastening(name) for name in HELD]
 
-    front_left_swing = RotationalPort(unit='deg')
-    back_right_swing = RotationalPort(unit='deg')
-
     def render(self):
         place(self.fasteners)
-
-    def simulate(self):
-        self.front_left.swing = self.front_left_swing
-        self.back_right.swing = self.back_right_swing
 
 
 class MovingHalf(AssemblyNode):
     """The lower plate, its two brackets, its diagonal leg pair, the
     battery it carries, and the export's three pivot fragments.
 
-    The root slides and turns this whole half against ``HeldHalf``.
+    The root turns and slides this whole half against ``HeldHalf``: it
+    turns about the joint centre the two plates' arcs share, then slides
+    along the channel the held plate holds still -- ``T(slide)*R(turn)``
+    in the held half's own frame, not the turned one.  ``pivot`` is
+    declared BEFORE ``slide`` so it composes innermost, exactly that
+    order (ADR-093).
     """
+
+    pivot = Revolute(axis=(0, 0, 1), at=(JOINT_CENTRE_X, JOINT_CENTRE_Y, 0),
+                     range=(-TURN_MAX, TURN_MAX), unit='deg')
+    slide = Prismatic(axis=(0, 1, 0), range=(-SLIDE_MAX, SLIDE_MAX),
+                      unit='mm')
 
     plate = LowerPlate()
     front_right_bracket = FrontRightBracket()
@@ -119,12 +123,5 @@ class MovingHalf(AssemblyNode):
 
     fasteners = [fastening(name) for name in MOVING]
 
-    front_right_swing = RotationalPort(unit='deg')
-    back_left_swing = RotationalPort(unit='deg')
-
     def render(self):
         place(self.fasteners)
-
-    def simulate(self):
-        self.front_right.swing = self.front_right_swing
-        self.back_left.swing = self.back_left_swing

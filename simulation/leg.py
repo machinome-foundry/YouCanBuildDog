@@ -29,9 +29,9 @@ relation cannot yet fan out over a list-held declaration, so
 ``swung_offset()`` survives for them alone.
 """
 
-from solid_node.math import cos, sin
-from solid_node.node import AssemblyNode
-from solid_node.motion.ports import RotationalPort
+from machinome.math import cos, sin
+from machinome.node import AssemblyNode
+from machinome.motion.ports import RotationalPort
 
 from .fasteners import LEG_SITES, fastening, place
 from .layout import (BACK_LONG_PIVOT, BACK_SHORT_PIVOT, FRONT_LONG_PIVOT,
@@ -62,7 +62,7 @@ def swung_offset(angle, span):
     share one, and the back-left leg is 0.076 mm shorter.
 
     ``angle`` may be a number or a symbolic driver expression, so the
-    trigonometry comes from ``solid_node.math`` and works both ways.
+    trigonometry comes from ``machinome.math`` and works both ways.
 
     This is now only the fasteners' arithmetic: every carried part uses
     the identical formula through its own declared ``Orbit`` instead

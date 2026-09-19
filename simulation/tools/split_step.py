@@ -44,7 +44,7 @@ from OCP.TopExp import TopExp_Explorer
 from OCP.TopoDS import TopoDS
 from OCP.XCAFDoc import XCAFDoc_DocumentTool
 
-from solid_node.node.adapters.step import StepAssembly, cached_document
+from machinome.node.adapters.step import StepAssembly, cached_document
 
 #: The upstream export this layer models, relative to the project root.
 SOURCE = os.path.join('CAD', 'dog02_9g.stp')

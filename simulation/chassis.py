@@ -26,8 +26,8 @@ centreline at y = -40.7 and y = +14.3, both inside the holder's footprint.
 It bolts to the moving half.
 """
 
-from solid_node.node import AssemblyNode
-from solid_node.motion.joints import Prismatic, Revolute
+from machinome.node import AssemblyNode
+from machinome.motion.joints import Prismatic, Revolute
 
 from .fasteners import HELD, MOVING, TOWER, fastening, place
 from .layout import JOINT_CENTRE_X, JOINT_CENTRE_Y, SLIDE_MAX, TURN_MAX

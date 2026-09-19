@@ -1,11 +1,11 @@
 [project]
 name = "youcanbuilddog-simulation"
 version = "0.1.0"
-description = "A solid-node simulation layer over James Bruton's dog02 robot dog"
+description = "A machinome simulation layer over James Bruton's dog02 robot dog"
 requires-python = ">=3.10"
 
-[tool.solid-node]
+[tool.machinome]
 model = "simulation.dog:Dog"
 
-[tool.libresolid-studio]
+[tool.machinome-studio]
 profile = "builder"

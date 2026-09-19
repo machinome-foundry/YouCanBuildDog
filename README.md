@@ -6,7 +6,7 @@ YouTube video: https://www.youtube.com/watch?v=2eKb_2N0SBI
 
 ## Simulation
 
-`simulation/` is a [solid-node](https://pypi.org/project/solid-node/)
+`simulation/` is a [machinome](https://pypi.org/project/machinome/)
 model of the dog: the 9g CAD read into the machine it makes, driven by
 the six servos `DogCode.ino` drives, with contracts that prove the
 assembly. It sits *on top of* `CAD/` and `DogCode/` and edits neither.
@@ -14,19 +14,19 @@ assembly. It sits *on top of* `CAD/` and `DogCode/` and edits neither.
 ### Running it
 
 ```sh
-pip install "solid-node[viewer]"
-solid build                          # build and publish the model
-solid test simulation/parts.py       # build all 51 parts
-solid test simulation/dog.py         # the contracts (exact kernel)
-solid test simulation/dog.py --faceted   # the same, faster, for the loop
-solid develop                        # drive it in a browser
-solid snapshot -o dog.png --autocenter --viewall
+pip install "machinome[viewer]"
+machinome build                          # build and publish the model
+machinome test simulation/parts.py       # build all 51 parts
+machinome test simulation/dog.py         # the contracts (exact kernel)
+machinome test simulation/dog.py --faceted   # the same, faster, for the loop
+machinome develop                        # drive it in a browser
+machinome snapshot -o dog.png --autocenter --viewall
 ```
 
 `hardware.py` and `fasteners.py` cannot be loaded on their own either:
 a screw declares no default length, because the site it goes on supplies
 it. Name a class and a length to build one —
-`solid test simulation/hardware.py:CapScrew --set length=20`.
+`machinome test simulation/hardware.py:CapScrew --set length=20`.
 
 `leg.py` and `chassis.py` carry no companion of their own: a leg's swing
 port is bound by the chassis half above it and a half's by the machine,
@@ -109,7 +109,7 @@ head and nut stands 0.05 mm off the face it bears on, because two
 coincident faces cannot be asked whether they touch and the machine's
 load path hangs on the answer.
 
-With the hardware in, the machine holds itself up — `solid test` proves
+With the hardware in, the machine holds itself up — `machinome test` proves
 that the moving half, its two legs included, reaches the ground and
 balances under gravity on frictionless contacts alone. It could not be
 asked before: the links hung on nothing.

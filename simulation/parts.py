@@ -15,8 +15,8 @@ here too, named as fragments.
 
 import os
 
-from solid_node.node import StepNode
-from solid_node.motion.joints import Orbit, Revolute
+from machinome.node import StepNode
+from machinome.motion.joints import Orbit, Revolute
 
 from .layout import (BACK_LONG_PIVOT, BACK_SHORT_PIVOT, FRONT_LONG_PIVOT,
                      FRONT_SHORT_PIVOT, LEG_KNEE_PIVOTS, LEG_SWING_MAX)
@@ -30,7 +30,7 @@ class _Part:
 
     A plain mixin rather than a ``StepNode`` subclass: a named node class
     with no ``step_source`` is a node the test runner tries to build, and
-    ``solid test simulation/parts.py`` would fail on the base instead of
+    ``machinome test simulation/parts.py`` would fail on the base instead of
     building the 51 real parts.
 
     Each derived file holds exactly one product, so no ``part`` is named.

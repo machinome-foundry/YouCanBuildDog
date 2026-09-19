@@ -68,8 +68,8 @@ spacers or standoffs the design leaves to the builder.
 
 from collections import namedtuple
 
-from solid_node.node import AssemblyNode
-from solid_node.parameters import Length
+from machinome.node import AssemblyNode
+from machinome.parameters import Length
 
 from .hardware import CapScrew, FlatScrew, HexNut
 from .layout import SEAT_CLEARANCE

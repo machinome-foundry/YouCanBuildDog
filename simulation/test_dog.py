@@ -11,9 +11,9 @@ import itertools
 import numpy as np
 import trimesh
 
-from solid_node.node import StepNode
-from solid_node.simulation import ScenarioTest
-from solid_node.test import TestCase, testing_steps
+from machinome.node import StepNode
+from machinome.simulation import ScenarioTest
+from machinome.test import TestCase, testing_steps
 
 from .dog import LIFT, SLIDE_AFT, SLIDE_FORE, TURN, Dog
 from .fasteners import SITES, fastener_of

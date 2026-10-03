@@ -8,4 +8,4 @@ requires-python = ">=3.10"
 model = "simulation.dog:Dog"
 
 [tool.machinome-studio]
-profile = "builder"
+profile = "openspec-builder"

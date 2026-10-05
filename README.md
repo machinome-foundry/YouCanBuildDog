@@ -18,7 +18,7 @@ pip install "machinome[viewer]"
 machinome build                          # build and publish the model
 machinome test simulation/parts.py       # build all 51 parts
 machinome test simulation/dog.py         # the contracts (exact kernel)
-machinome test simulation/dog.py --faceted   # the same, faster, for the loop
+machinome test simulation/dog.py --mesh   # the same, faster, for the loop
 machinome develop                        # drive it in a browser
 machinome snapshot -o dog.png --autocenter --viewall
 ```

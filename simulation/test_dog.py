@@ -11,7 +11,7 @@ import itertools
 import numpy as np
 import trimesh
 
-from machinome.node import StepNode
+from machinome.node.step import StepNode
 from machinome.simulation import ScenarioTest
 from machinome.test import TestCase, testing_steps
 

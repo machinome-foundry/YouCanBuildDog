@@ -30,7 +30,7 @@ relation cannot yet fan out over a list-held declaration, so
 """
 
 from machinome.math import cos, sin
-from machinome.node import AssemblyNode
+from machinome.node.assembly import AssemblyNode
 from machinome.motion.ports import RotationalPort
 
 from .fasteners import LEG_SITES, fastening, place

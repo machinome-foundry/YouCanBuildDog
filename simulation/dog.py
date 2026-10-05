@@ -14,7 +14,7 @@ That is the whole machine: lift a diagonal pair, move the halves, plant,
 lift the other pair, move back, plant, and the dog has taken a step.
 """
 
-from machinome.node import AssemblyNode
+from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, Instruction
 
 from .chassis import HeldHalf, MovingHalf

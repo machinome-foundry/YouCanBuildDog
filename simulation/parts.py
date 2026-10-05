@@ -15,7 +15,7 @@ here too, named as fragments.
 
 import os
 
-from machinome.node import StepNode
+from machinome.node.step import StepNode
 from machinome.motion.joints import Orbit, Revolute
 
 from .layout import (BACK_LONG_PIVOT, BACK_SHORT_PIVOT, FRONT_LONG_PIVOT,

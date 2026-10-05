@@ -17,7 +17,7 @@ from OCP.TopAbs import TopAbs_FACE
 from OCP.TopExp import TopExp_Explorer
 from OCP.TopoDS import TopoDS
 
-from machinome.node.adapters.step import cached_document
+from machinome.node.step import cached_document
 
 from .split_step import SOURCE_PATH, _world_matrices
 

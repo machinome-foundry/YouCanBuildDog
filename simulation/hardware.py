@@ -25,7 +25,7 @@ statics cannot see a thread: those holds are declared in
 import cadquery as cq
 
 from machinome.math import tan
-from machinome.node import CadQueryNode
+from machinome.node.cadquery import CadQueryNode
 from machinome.parameters import Angle, Length
 
 #: M3 nominal, the shank of a screw passing through a clearance bore.
